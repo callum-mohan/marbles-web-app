@@ -12,6 +12,8 @@ Manage the background server with `astro dev stop`, `astro dev status`, and `ast
 
 [Biome](https://biomejs.dev) formats and lints the project (config in `biome.json`), and CI fails if `biome ci` reports a problem. Run `npm run lint:fix` before committing. Explain any `biome-ignore` comment with a reason.
 
+Husky hooks (`.husky/`) run Biome on staged files before each commit and the full CI checks (`biome ci`, `astro check`, `astro build`) before each push. Fix the reported problems rather than bypassing the hooks with `--no-verify`.
+
 ## Documentation
 
 Full documentation: https://docs.astro.build

@@ -1,0 +1,4 @@
+# Mirrors .github/workflows/ci.yml
+npx biome ci
+npm run check
+npm run build

@@ -31,6 +31,15 @@ npm run dev                     # http://localhost:4321
 | `npm run db:seed`     | Sync categories, products, options and variants from `db/seed/` |
 | `npm run db:studio`   | Browse the database with Drizzle Studio                         |
 
+### Git hooks
+
+`npm install` sets up [Husky](https://typicode.github.io/husky/) Git hooks:
+
+- **pre-commit** runs `biome check --write` on staged files through [lint-staged](https://github.com/lint-staged/lint-staged). It stages any formatting and safe fixes, and blocks the commit if errors remain.
+- **pre-push** runs the CI checks: `biome ci`, `npm run check` and `npm run build`.
+
+Git runs the hooks with the Node.js on your `PATH`, so run `nvm use` first (Astro refuses older versions). To skip the hooks in an emergency, pass `--no-verify`; CI still runs the same checks.
+
 ## Features
 
 - **Home** (`/`): hero, category tiles and featured products. Rendered on demand.
@@ -152,6 +161,7 @@ The build doesn't need database access or secrets, because nothing is prerendere
 ## Project structure
 
 ```text
+.husky/                  # Git hooks: pre-commit (lint-staged + Biome), pre-push (CI checks)
 .github/workflows/
 ├── ci.yml               # CI: lint + type-check + build (PRs; reused by deploy.yml)
 └── deploy.yml           # CD: runs CI, then deploys main to Cloudflare (production environment)
