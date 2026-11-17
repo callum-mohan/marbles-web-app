@@ -209,21 +209,43 @@ export const cartItems = pgTable(
 
 export const orderStatus = pgEnum('order_status', ['pending', 'paid', 'fulfilled', 'cancelled']);
 
-/** Not used by the app yet; ready for a future checkout. */
+/**
+ * Created as `pending` when checkout starts, which reserves its stock. Becomes `paid` once Stripe confirms payment,
+ * or `cancelled` (stock released) if the Stripe Checkout Session expires or is abandoned.
+ */
 export const orders = pgTable(
 	'orders',
 	{
 		id: uuid('id').primaryKey().defaultRandom(),
+		/** Kept (as null) if the customer's account is deleted. */
+		userId: uuid('user_id').references(() => authUsers.id, { onDelete: 'set null' }),
 		status: orderStatus('status').notNull().default('pending'),
 		email: text('email').notNull(),
+		/** Delivery recipient. */
 		customerName: text('customer_name').notNull(),
+		addressLine1: text('address_line1').notNull(),
+		addressLine2: text('address_line2'),
+		town: text('town').notNull(),
+		/** UK postcode, normalised (e.g. "SW1A 1AA"). */
+		postcode: text('postcode').notNull(),
 		/** Integer pence. */
 		subtotal: integer('subtotal').notNull(),
+		/** Integer pence. */
+		delivery: integer('delivery').notNull(),
+		/** Integer pence: subtotal + delivery. */
+		total: integer('total').notNull(),
 		currency: text('currency').notNull().default('GBP'),
+		stripeCheckoutSessionId: text('stripe_checkout_session_id').unique('orders_stripe_checkout_session_id_key'),
+		paidAt: timestamp('paid_at', { withTimezone: true }),
 		createdAt: createdAt(),
 		updatedAt: updatedAt(),
 	},
-	(t) => [check('orders_subtotal_nonnegative', sql`${t.subtotal} >= 0`)],
+	(t) => [
+		index('orders_user_id_idx').on(t.userId),
+		check('orders_subtotal_nonnegative', sql`${t.subtotal} >= 0`),
+		check('orders_delivery_nonnegative', sql`${t.delivery} >= 0`),
+		check('orders_total_sum', sql`${t.total} = ${t.subtotal} + ${t.delivery}`),
+	],
 );
 
 /** Product details are snapshotted so orders stay accurate if the catalogue changes. */
@@ -243,6 +265,8 @@ export const orderItems = pgTable(
 		/** Integer pence per pack. */
 		unitPrice: integer('unit_price').notNull(),
 		quantity: integer('quantity').notNull(),
+		/** Single marbles per pack at the time of purchase, so cancelling returns the exact units to stock. */
+		packQuantity: integer('pack_quantity').notNull().default(1),
 	},
 	(t) => [
 		index('order_items_order_id_idx').on(t.orderId),
@@ -250,5 +274,19 @@ export const orderItems = pgTable(
 		index('order_items_pack_size_id_idx').on(t.packSizeId),
 		check('order_items_unit_price_nonnegative', sql`${t.unitPrice} >= 0`),
 		check('order_items_quantity_positive', sql`${t.quantity} > 0`),
+		check('order_items_pack_quantity_positive', sql`${t.packQuantity} > 0`),
 	],
 );
+
+/** The delivery address a customer asked us to remember, used to prefill checkout. */
+export const savedAddresses = pgTable('saved_addresses', {
+	userId: uuid('user_id')
+		.primaryKey()
+		.references(() => authUsers.id, { onDelete: 'cascade' }),
+	name: text('name').notNull(),
+	addressLine1: text('address_line1').notNull(),
+	addressLine2: text('address_line2'),
+	town: text('town').notNull(),
+	postcode: text('postcode').notNull(),
+	updatedAt: updatedAt(),
+});

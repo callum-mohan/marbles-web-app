@@ -5,3 +5,8 @@ DATABASE_URL="postgresql://USER:PASSWORD@ep-xxxx-pooler.eu-west-2.aws.neon.tech/
 NEON_AUTH_BASE_URL="https://ep-xxxx.neonauth.c-2.eu-west-2.aws.neon.tech/marbles/auth"
 # Signs the cached session cookie. At least 32 characters: openssl rand -base64 32
 NEON_AUTH_COOKIE_SECRET=""
+
+# Optional. Stripe test-mode secret key (dashboard → Developers → API keys). Without it, checkout is disabled.
+# STRIPE_SECRET_KEY="sk_test_..."
+# Optional. Signing secret printed by `stripe listen --forward-to localhost:4321/api/stripe/webhook`.
+# STRIPE_WEBHOOK_SECRET="whsec_..."

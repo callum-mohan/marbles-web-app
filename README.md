@@ -14,6 +14,7 @@ cp .dev.vars.example .dev.vars  # used by the local Cloudflare runtime (dev, bui
 # Paste the Neon "dev" branch connection string into both files (Neon console → Connect → pooled).
 # In .dev.vars, also set NEON_AUTH_BASE_URL (Neon console → dev branch → Auth) and a NEON_AUTH_COOKIE_SECRET
 # of at least 32 characters (openssl rand -base64 32).
+# To take (test) payments, also set STRIPE_SECRET_KEY (see "Payments with Stripe").
 npm run dev                     # http://localhost:4321
 ```
 
@@ -45,7 +46,9 @@ Git runs the hooks with the Node.js on your `PATH`, so run `nvm use` first (Astr
 - **Home** (`/`): hero, category tiles and featured products. Rendered on demand.
 - **Shop** (`/products`): search, category filter and sort. State lives in the URL (`?q=&category=&sort=`) so results are shareable. Rendered on demand.
 - **Product detail** (`/products/[slug]`): variant picker (size, colour, pack size, finish), live price, stock level, quantity and add to cart. Rendered on demand.
-- **Cart** (`/cart`): change quantities, remove items, subtotal. Stored in the database against the customer's account, so it follows them across devices. Requires sign-in. Checkout is not implemented yet.
+- **Cart** (`/cart`): change quantities, remove items, subtotal. Stored in the database against the customer's account, so it follows them across devices. Shows the delivery charge (£3.95, free from £40) and total. Requires sign-in.
+- **Checkout** (`/checkout`): UK delivery address (optionally remembered for next time), order summary, then payment on a [Stripe Checkout](https://docs.stripe.com/payments/checkout) page in test mode. Requires sign-in.
+- **Order confirmation** (`/orders/[id]`): items, totals, delivery address and payment status. Only visible to the customer who placed the order.
 - **Accounts**: register (`/register`), sign in (`/login`) and an account page (`/account`) with sign-out. Email and password only, with no email verification. Guests can browse, but "Add to cart" asks them to sign in first and brings them back afterwards (`?redirectTo=`).
 
 Only the interactive parts (cart count, product browser, purchase panel, cart) are hydrated as React islands, sharing cart state via [nanostores](https://github.com/nanostores/nanostores).
@@ -56,8 +59,19 @@ Only the interactive parts (cart count, product browser, purchase panel, cart) a
 - **Catalogue:** `src/middleware.ts` gives every request a lazy `Astro.locals.catalog()`. It loads categories, products, options and stock in a single batched round trip, at most once per request.
 - **Auth:** [Managed Better Auth](https://neon.com/docs/auth/about) (Neon Auth), which stores users and sessions in the branch's `neon_auth` schema. All auth calls are made from the server with `@neon/auth/server` (`src/lib/auth/server.ts`), via Astro Actions (`auth.signIn`, `auth.signUp`) and `POST /logout`, so the browser only ever holds first-party `httpOnly` cookies and no auth SDK is shipped to it. `src/middleware.ts` puts the signed-in user in `Astro.locals.user` (usually from a signed session cookie, without a network call) and redirects guests away from `/cart` and `/account`. Every page renders on demand, so the header's account link (`UserMenu.astro`) is part of the first response and never pops in.
 - **Cart:** one per user (`carts.user_id`, which references `neon_auth.user` and is deleted with the user). Cart changes go through [Astro Actions](https://docs.astro.build/en/guides/actions/) (`src/actions/index.ts`), which validate options and stock on the server. The browser store (`src/stores/cart.ts`) applies each change immediately, sends the changes to the server in order, and then adopts the server's copy, rolling back if a change is rejected. Older versions of the site kept anonymous carts in a `cart_id` cookie or in `localStorage`; these are merged into the customer's cart the first time they're signed in.
-- **Stock:** tracked per variant (size × colour × finish) in single marbles. A pack size multiplies the units used, so "Pack of 10" needs 10 in stock. The UI shows "Out of stock" or "Only N left" and caps quantities; the server enforces the same limits. Adding to a cart doesn't reserve stock, so a future checkout must re-check it.
-- **Orders:** the `orders` and `order_items` tables exist for a future checkout but aren't used yet.
+- **Stock:** tracked per variant (size × colour × finish) in single marbles. A pack size multiplies the units used, so "Pack of 10" needs 10 in stock. The UI shows "Out of stock" or "Only N left" and caps quantities; the server enforces the same limits. Adding to a cart doesn't reserve stock; starting checkout does (see "Orders").
+- **Orders:** submitting `/checkout` runs the `checkout.start` action, which turns the cart into a `pending` order in a single SQL statement (`placeOrder` in `src/lib/db/orders.ts`). Prices come from the catalogue and product details are copied onto `order_items`, so orders stay accurate if the catalogue changes. The same statement reserves the stock; if any variant would go below zero, its check constraint aborts the whole statement, so concurrent checkouts can't oversell. The action then creates a Stripe Checkout Session (`src/lib/stripe.ts`) and redirects to it. The cart is left alone until payment.
+  - **Paid:** Stripe's `checkout.session.completed` webhook (`/api/stripe/webhook`) marks the order `paid` and removes the ordered lines from the cart. The confirmation page also asks Stripe if the order is still pending, so it doesn't matter which arrives first.
+  - **Not paid:** sessions expire after 30 minutes; the `checkout.session.expired` webhook cancels the order and returns its stock. If the customer comes back to `/checkout` instead of paying, their unpaid session is expired straight away so the stock is released at once.
+  - Every status change only applies to a `pending` order, so repeated webhooks and page loads are harmless. Order history isn't built yet.
+
+## Payments with Stripe
+
+Payments use Stripe in **test mode**, so no money moves: pay with card `4242 4242 4242 4242`, any future expiry date and any CVC. Without `STRIPE_SECRET_KEY` the shop still runs, but checkout says payments aren't set up.
+
+1. In the [Stripe dashboard](https://dashboard.stripe.com/test/apikeys) (test mode), copy the secret key (`sk_test_…`) into `.dev.vars` as `STRIPE_SECRET_KEY`.
+2. Optionally, forward webhooks locally with the [Stripe CLI](https://docs.stripe.com/stripe-cli): `stripe listen --events checkout.session.completed,checkout.session.expired --forward-to localhost:4321/api/stripe/webhook`, and put the `whsec_…` secret it prints in `.dev.vars` as `STRIPE_WEBHOOK_SECRET`. Without it, payments are still confirmed when the customer returns to the confirmation page, but stock held by an abandoned checkout is only released when that customer next opens `/checkout`.
+3. For production, add a webhook endpoint in the dashboard for `https://www.lostyourmarbles.co.uk/api/stripe/webhook` with the `checkout.session.completed` and `checkout.session.expired` events, and set both secrets on the Worker (see "Worker runtime secrets").
 
 ## Database
 
@@ -150,6 +164,8 @@ GitHub creates the `production` environment on the first deploy. To add required
    npx wrangler secret put DATABASE_URL             # the Neon "main" branch pooled connection string
    npx wrangler secret put NEON_AUTH_BASE_URL       # the "main" branch's Auth URL
    npx wrangler secret put NEON_AUTH_COOKIE_SECRET  # a new random value: openssl rand -base64 32
+   npx wrangler secret put STRIPE_SECRET_KEY        # Stripe test-mode secret key (sk_test_…)
+   npx wrangler secret put STRIPE_WEBHOOK_SECRET    # signing secret of the production webhook endpoint (whsec_…)
    ```
 
    The first `wrangler secret put` creates the Worker if it doesn't exist yet.
@@ -171,7 +187,7 @@ db/
 integrations/
 └── product-images.mjs   # Prebuilds product photos as WebP
 src/
-├── actions/index.ts     # Auth and cart Astro Actions
+├── actions/index.ts     # Auth, cart and checkout Astro Actions
 ├── assets/products/     # Product photos (see "Adding product images")
 ├── components/          # Astro (.astro) and React (.tsx) components
 ├── layouts/Layout.astro # Shared page shell; imports Tailwind
@@ -180,14 +196,17 @@ src/
 │   │   ├── server.ts     # Managed Better Auth for the current request
 │   │   └── redirect.ts   # Safe post-sign-in redirects (shared with the browser)
 │   ├── cart-cookie.ts    # Legacy anonymous cart cookie (merged on sign-in)
+│   ├── checkout.ts       # Delivery charge, postcode and order reference helpers (shared with the browser)
 │   ├── db/
 │   │   ├── schema.ts     # Drizzle schema (source of truth for migrations)
 │   │   ├── client.ts     # Neon HTTP client
 │   │   ├── catalog.ts    # Catalogue queries
-│   │   └── cart.ts       # Cart queries + stock checks
-│   └── product.ts        # Shared types, pricing, stock and formatting helpers
+│   │   ├── cart.ts       # Cart queries + stock checks
+│   │   └── orders.ts     # Placing, paying and cancelling orders; saved addresses
+│   ├── product.ts        # Shared types, pricing, stock and formatting helpers
+│   └── stripe.ts         # Stripe client, Checkout Sessions and order settlement
 ├── middleware.ts        # Catalogue loader, session, protected pages, legacy cart merge
-├── pages/               # Routes
+├── pages/               # Routes (api/stripe/webhook.ts receives Stripe events)
 └── stores/cart.ts       # Browser cart store, synced with the server
 biome.json               # Biome formatter and linter config
 drizzle.config.ts        # drizzle-kit config

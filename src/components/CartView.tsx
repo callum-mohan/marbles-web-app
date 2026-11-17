@@ -1,5 +1,6 @@
 import { useStore } from '@nanostores/react';
 import { useMemo } from 'react';
+import { deliveryCharge, FREE_DELIVERY_THRESHOLD } from '../lib/checkout';
 import {
 	cartItemKey,
 	describeSelection,
@@ -39,6 +40,8 @@ export default function CartView({ products }: { products: Product[] }) {
 
 	const subtotal = lines.reduce((sum, line) => sum + line.total, 0);
 	const itemCount = lines.reduce((sum, line) => sum + line.item.quantity, 0);
+	const delivery = deliveryCharge(subtotal);
+	const hasStockProblem = lines.some((line) => line.item.quantity > line.max);
 
 	if (lines.length === 0) {
 		return (
@@ -137,16 +140,40 @@ export default function CartView({ products }: { products: Product[] }) {
 					</div>
 					<div className="flex justify-between">
 						<dt className="text-stone-600">Delivery</dt>
-						<dd className="text-stone-600">Calculated at checkout</dd>
+						<dd className="text-stone-900">{delivery === 0 ? 'Free' : formatPrice(delivery)}</dd>
+					</div>
+					{delivery > 0 && (
+						<p className="text-xs text-stone-500">
+							Free delivery on orders of {formatPrice(FREE_DELIVERY_THRESHOLD)} or more.
+						</p>
+					)}
+					<div className="flex justify-between border-t border-stone-200 pt-2 text-base font-semibold">
+						<dt className="text-stone-900">Total</dt>
+						<dd className="text-stone-900">{formatPrice(subtotal + delivery)}</dd>
 					</div>
 				</dl>
-				<button
-					type="button"
-					disabled
-					className="w-full cursor-not-allowed rounded-lg bg-stone-300 px-6 py-2.5 font-semibold text-stone-600"
-				>
-					Checkout (coming soon)
-				</button>
+				{hasStockProblem ? (
+					<>
+						<button
+							type="button"
+							disabled
+							aria-describedby="checkout-blocked"
+							className="w-full cursor-not-allowed rounded-lg bg-stone-300 px-6 py-2.5 font-semibold text-stone-600"
+						>
+							Checkout
+						</button>
+						<p id="checkout-blocked" className="text-sm text-red-700">
+							Reduce or remove the items marked above to check out.
+						</p>
+					</>
+				) : (
+					<a
+						href="/checkout"
+						className="block w-full rounded-lg bg-indigo-600 px-6 py-2.5 text-center font-semibold text-white hover:bg-indigo-500"
+					>
+						Checkout
+					</a>
+				)}
 				<a href="/products" className="block text-center text-sm font-medium text-indigo-700 hover:underline">
 					Continue shopping
 				</a>
