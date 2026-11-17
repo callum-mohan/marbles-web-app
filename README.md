@@ -63,7 +63,7 @@ To reset `dev` to production data, use **Reset from parent** in the Neon console
 1. Edit `src/lib/db/schema.ts`.
 2. `npm run db:generate -- --name describe_the_change` writes a new SQL file to `db/migrations/`. Review it and commit it.
 3. `npm run db:migrate` applies it to `dev`.
-4. Before deploying, apply it to production:
+4. Before deploying, apply it to production. CI does this automatically if `MIGRATION_DATABASE_URL` is set (see "Deploying to Cloudflare Workers"). Otherwise run:
 
    ```sh
    DATABASE_URL="<main branch connection string>" npm run db:migrate
@@ -98,24 +98,56 @@ Whenever `dev` or `build` starts, the `product-images` integration (`integration
 
 ## Deploying to Cloudflare Workers
 
-The Worker is configured in `wrangler.jsonc`. Run `npm run generate-types` after changing it.
+Production is served at **https://www.lostyourmarbles.co.uk**. The Worker is configured in `wrangler.jsonc`, which attaches the custom domain on deploy and turns off the `*.workers.dev` and preview URLs. Run `npm run generate-types` after changing it.
 
-Before the first deploy with accounts, enable Auth on the Neon `main` branch (Neon console → `main` → Auth, with email and password and no email verification, matching `dev`). Then add the Worker's URL (e.g. `https://marbles-web-app.<account>.workers.dev`) as a trusted domain, and run the migrations against `main` (see "Changing the schema").
+### CI/CD
 
-```sh
-npx wrangler login
-npx wrangler secret put DATABASE_URL             # paste the Neon "main" branch pooled connection string
-npx wrangler secret put NEON_AUTH_BASE_URL       # the "main" branch's Auth URL
-npx wrangler secret put NEON_AUTH_COOKIE_SECRET  # a new random value: openssl rand -base64 32
-npm run build
-npx wrangler deploy
-```
+`.github/workflows/deploy.yml` type-checks and builds every pull request and every push to `main`. On a push to `main` (or a manual run), it then deploys:
 
-The build doesn't need database access, because nothing is prerendered. The build copies `.dev.vars` to `dist/server/` for `astro preview`; `wrangler deploy` doesn't upload it, and it is never served.
+1. `npm run build`
+2. `npm run db:migrate` against the Neon `main` branch, but only if the `MIGRATION_DATABASE_URL` secret is set
+3. `npx wrangler deploy`
+
+Migrations run before the new Worker goes live, so they must stay compatible with the code that's already deployed.
+
+### One-off setup
+
+1. **Cloudflare:**
+   - Add `lostyourmarbles.co.uk` as a zone in the same account as the Worker.
+   - Create an API token from the "Edit Cloudflare Workers" template, scoped to that account and zone.
+   - Proxy the apex domain (e.g. `AAAA` → `100::`) and add a Redirect Rule that sends `lostyourmarbles.co.uk/*` to `https://www.lostyourmarbles.co.uk/${1}` (301). Neon Auth checks the request origin, so the site must only be served from `www`.
+2. **Neon `main` branch:**
+   - Enable Auth (email and password, no email verification, matching `dev`).
+   - Add `https://www.lostyourmarbles.co.uk` as a trusted domain.
+   - Run the migrations (see "Changing the schema"), and the seed if the branch is empty.
+3. **GitHub** (Settings → Secrets and variables → Actions → Repository secrets):
+
+   | Secret                   | Value                                                                  |
+   | :----------------------- | :--------------------------------------------------------------------- |
+   | `CLOUDFLARE_API_TOKEN`   | The API token from step 1                                               |
+   | `CLOUDFLARE_ACCOUNT_ID`  | Your Cloudflare account ID                                              |
+   | `MIGRATION_DATABASE_URL` | Optional. Neon `main` direct (non-pooled) connection string             |
+
+4. **Worker runtime secrets.** Set these once; they persist across deploys:
+
+   ```sh
+   npx wrangler login
+   npx wrangler secret put DATABASE_URL             # the Neon "main" branch pooled connection string
+   npx wrangler secret put NEON_AUTH_BASE_URL       # the "main" branch's Auth URL
+   npx wrangler secret put NEON_AUTH_COOKIE_SECRET  # a new random value: openssl rand -base64 32
+   ```
+
+   The first `wrangler secret put` creates the Worker if it doesn't exist yet.
+
+To deploy by hand instead, run `npm run build && npx wrangler deploy`.
+
+The build doesn't need database access or secrets, because nothing is prerendered. Locally, the build copies `.dev.vars` to `dist/server/` for `astro preview`; `wrangler deploy` doesn't upload it, and it is never served.
 
 ## Project structure
 
 ```text
+.github/workflows/
+└── deploy.yml           # CI: type-check + build; deploys main to Cloudflare
 db/
 ├── migrations/          # Generated SQL migrations (commit these)
 └── seed/                # Seed data, its Zod schema and the seed script
