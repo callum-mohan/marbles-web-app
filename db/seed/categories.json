@@ -1,0 +1,27 @@
+[
+	{
+		"slug": "classic",
+		"name": "Classic",
+		"description": "Timeless cat's eyes, clearies and swirls for everyday play."
+	},
+	{
+		"slug": "shooters",
+		"name": "Shooters",
+		"description": "Bigger, heavier marbles built for knocking the competition out of the ring."
+	},
+	{
+		"slug": "art-glass",
+		"name": "Handmade Art Glass",
+		"description": "One-of-a-kind pieces torch-worked by independent glass artists."
+	},
+	{
+		"slug": "collectibles",
+		"name": "Collectibles",
+		"description": "Vintage-style designs and rarities for the display cabinet."
+	},
+	{
+		"slug": "bulk",
+		"name": "Bulk Packs",
+		"description": "Great value bags for games, crafts, vases and parties."
+	}
+]

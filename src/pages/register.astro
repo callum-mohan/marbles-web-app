@@ -1,0 +1,26 @@
+---
+import AuthForm from '../components/AuthForm';
+import Layout from '../layouts/Layout.astro';
+import { safeRedirect } from '../lib/auth/redirect';
+
+export const prerender = false;
+
+const redirectTo = safeRedirect(Astro.url.searchParams.get('redirectTo'));
+if (Astro.locals.user) return Astro.redirect(redirectTo);
+---
+
+<Layout title="Create an account" showHeaderSearch={false}>
+	<div class="mx-auto max-w-md rounded-2xl border border-stone-200 bg-white p-8 shadow-sm">
+		<h1 class="text-2xl font-bold tracking-tight text-stone-900">Create an account</h1>
+		<p class="mt-1 text-stone-600">Save your cart and pick up where you left off on any device.</p>
+		<div class="mt-6">
+			<AuthForm client:load mode="signUp" redirectTo={redirectTo} />
+		</div>
+		<p class="mt-6 text-center text-sm text-stone-600">
+			Already have an account?{' '}
+			<a href={`/login?${new URLSearchParams({ redirectTo })}`} class="font-medium text-indigo-700 hover:underline">
+				Sign in
+			</a>
+		</p>
+	</div>
+</Layout>

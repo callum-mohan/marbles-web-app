@@ -1,0 +1,43 @@
+---
+import '../styles/global.css';
+import Footer from '../components/Footer.astro';
+import Header from '../components/Header.astro';
+
+interface Props {
+	title?: string;
+	description?: string;
+	showHeaderSearch?: boolean;
+}
+
+const SITE_NAME = 'Lost Your Marbles';
+const {
+	title,
+	description = 'Glass marbles for players and collectors: classics, shooters, handmade art glass and bulk packs.',
+	showHeaderSearch = true,
+} = Astro.props;
+const pageTitle = title ? `${title} | ${SITE_NAME}` : SITE_NAME;
+---
+
+<html lang="en-GB">
+	<head>
+		<meta charset="utf-8" />
+		<link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+		<meta name="viewport" content="width=device-width, initial-scale=1" />
+		<meta name="description" content={description} />
+		<meta name="generator" content={Astro.generator} />
+		<title>{pageTitle}</title>
+	</head>
+	<body class="flex min-h-screen flex-col bg-stone-50 text-stone-800 antialiased">
+		<a
+			href="#main"
+			class="sr-only focus:not-sr-only focus:absolute focus:top-2 focus:left-2 focus:z-30 focus:rounded focus:bg-white focus:px-3 focus:py-2"
+		>
+			Skip to content
+		</a>
+		<Header showSearch={showHeaderSearch} />
+		<main id="main" class="mx-auto w-full max-w-7xl flex-1 px-4 py-8 sm:px-6 lg:px-8">
+			<slot />
+		</main>
+		<Footer />
+	</body>
+</html>

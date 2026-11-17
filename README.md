@@ -1,0 +1,145 @@
+# Lost Your Marbles
+
+A demo marble shop built with [Astro](https://astro.build), Tailwind CSS and React islands, backed by a [Neon](https://neon.tech) Postgres database and deployed to [Cloudflare Workers](https://developers.cloudflare.com/workers/). All product data is mock data and nothing is ever charged.
+
+## Getting started
+
+Requires Node.js 22.23.4 or later (see `.nvmrc`) and access to the Neon project `marbles-web-app` (`aws-eu-west-2`).
+
+```sh
+nvm use
+npm install
+cp .env.example .env            # used by drizzle-kit and the seed script
+cp .dev.vars.example .dev.vars  # used by the local Cloudflare runtime (dev, build, preview)
+# Paste the Neon "dev" branch connection string into both files (Neon console → Connect → pooled).
+# In .dev.vars, also set NEON_AUTH_BASE_URL (Neon console → dev branch → Auth) and a NEON_AUTH_COOKIE_SECRET
+# of at least 32 characters (openssl rand -base64 32).
+npm run dev                     # http://localhost:4321
+```
+
+| Command               | Action                                                                 |
+| :-------------------- | :--------------------------------------------------------------------- |
+| `npm run dev`         | Start the dev server (runs in Cloudflare's `workerd` runtime)          |
+| `npm run build`       | Build the Worker to `./dist/`                                          |
+| `npm run preview`     | Preview the production build locally in `workerd`                      |
+| `npm run check`       | Type-check the project                                                 |
+| `npm run db:generate` | Generate a SQL migration from changes to `src/lib/db/schema.ts`        |
+| `npm run db:migrate`  | Apply pending migrations to the database in `DATABASE_URL`             |
+| `npm run db:seed`     | Sync categories, products, options and variants from `db/seed/`        |
+| `npm run db:studio`   | Browse the database with Drizzle Studio                                |
+
+## Features
+
+- **Home** (`/`): hero, category tiles and featured products. Rendered on demand.
+- **Shop** (`/products`): search, category filter and sort. State lives in the URL (`?q=&category=&sort=`) so results are shareable. Rendered on demand.
+- **Product detail** (`/products/[slug]`): variant picker (size, colour, pack size, finish), live price, stock level, quantity and add to cart. Rendered on demand.
+- **Cart** (`/cart`): change quantities, remove items, subtotal. Stored in the database against the customer's account, so it follows them across devices. Requires sign-in. Checkout is not implemented yet.
+- **Accounts**: register (`/register`), sign in (`/login`) and an account page (`/account`) with sign-out. Email and password only, with no email verification. Guests can browse, but "Add to cart" asks them to sign in first and brings them back afterwards (`?redirectTo=`).
+
+Only the interactive parts (cart count, product browser, purchase panel, cart) are hydrated as React islands, sharing cart state via [nanostores](https://github.com/nanostores/nanostores).
+
+## Architecture
+
+- **Database:** Neon Postgres. The schema is defined with [Drizzle ORM](https://orm.drizzle.team) in `src/lib/db/schema.ts`. At runtime the Worker queries Neon over HTTP with `@neondatabase/serverless` (`drizzle-orm/neon-http`). There's no connection pool to manage.
+- **Catalogue:** `src/middleware.ts` gives every request a lazy `Astro.locals.catalog()`. It loads categories, products, options and stock in a single batched round trip, at most once per request.
+- **Auth:** [Managed Better Auth](https://neon.com/docs/auth/about) (Neon Auth), which stores users and sessions in the branch's `neon_auth` schema. All auth calls are made from the server with `@neon/auth/server` (`src/lib/auth/server.ts`), via Astro Actions (`auth.signIn`, `auth.signUp`) and `POST /logout`, so the browser only ever holds first-party `httpOnly` cookies and no auth SDK is shipped to it. `src/middleware.ts` puts the signed-in user in `Astro.locals.user` (usually from a signed session cookie, without a network call) and redirects guests away from `/cart` and `/account`. Every page renders on demand, so the header's account link (`UserMenu.astro`) is part of the first response and never pops in.
+- **Cart:** one per user (`carts.user_id`, which references `neon_auth.user` and is deleted with the user). Cart changes go through [Astro Actions](https://docs.astro.build/en/guides/actions/) (`src/actions/index.ts`), which validate options and stock on the server. The browser store (`src/stores/cart.ts`) applies each change immediately, sends the changes to the server in order, and then adopts the server's copy, rolling back if a change is rejected. Older versions of the site kept anonymous carts in a `cart_id` cookie or in `localStorage`; these are merged into the customer's cart the first time they're signed in.
+- **Stock:** tracked per variant (size × colour × finish) in single marbles. A pack size multiplies the units used, so "Pack of 10" needs 10 in stock. The UI shows "Out of stock" or "Only N left" and caps quantities; the server enforces the same limits. Adding to a cart doesn't reserve stock, so a future checkout must re-check it.
+- **Orders:** the `orders` and `order_items` tables exist for a future checkout but aren't used yet.
+
+## Database
+
+### Branches
+
+| Neon branch | Used by                                        |
+| :---------- | :--------------------------------------------- |
+| `main`      | Production (the deployed Worker)               |
+| `dev`       | Local development (`.env` and `.dev.vars`)     |
+
+To reset `dev` to production data, use **Reset from parent** in the Neon console. For a throwaway branch per feature, create a branch from `main` and point your local files at it.
+
+### Changing the schema
+
+1. Edit `src/lib/db/schema.ts`.
+2. `npm run db:generate -- --name describe_the_change` writes a new SQL file to `db/migrations/`. Review it and commit it.
+3. `npm run db:migrate` applies it to `dev`.
+4. Before deploying, apply it to production:
+
+   ```sh
+   DATABASE_URL="<main branch connection string>" npm run db:migrate
+   ```
+
+Migrations are plain SQL and run in a transaction. Never edit a migration that has already been applied; add a new one instead.
+
+`neon_auth` is created and owned by Neon Auth. `src/lib/db/schema.ts` declares `neon_auth.user` only so app tables can reference it. drizzle-kit still writes a `CREATE TABLE "neon_auth"."user"` statement if that declaration changes, so remove it from the generated migration. Neon Auth must be enabled on a branch before migrating it (see `0001_link_carts_to_users.sql`).
+
+## Editing products
+
+The catalogue is seeded from `db/seed/categories.json` and `db/seed/products.json`. Both are validated by `db/seed/schema.ts` before anything is written. After editing them, run `npm run db:seed`, against `main` as well (set `DATABASE_URL`) to update production.
+
+- `id` is the URL slug. Category `slug`s must match a product's `category`.
+- Prices are in **pence** (`45` = £0.45).
+- `options` is optional; include only the option types that apply. The first value of each option is the default.
+- Unit price = `(basePrice + size.priceDelta) × packSize.quantity`. Colour and finish don't affect price.
+- `colour` / `accent` are used to draw the placeholder marble when there's no photo.
+
+The seed is safe to re-run. It upserts by slug and option label, and deletes options that were removed from the JSON (along with their variants and any cart lines using them). It creates any missing variants with demo stock and **never overwrites existing stock levels**. Change stock directly in the database, e.g. with `npm run db:studio`.
+
+Every page reads the database on each request, so catalogue changes show up straight away.
+
+## Adding product images
+
+Until a product has a photo, a coloured SVG marble is shown instead (matching the selected colour option).
+
+1. Put the image in `src/assets/products/` (`.jpg`, `.jpeg`, `.png`, `.webp` or `.avif`).
+2. Add its file name to the product in `db/seed/products.json`, e.g. `"image": "classic-cats-eye.jpg"`, and run `npm run db:seed`. A missing file fails the seed.
+
+Whenever `dev` or `build` starts, the `product-images` integration (`integrations/product-images.mjs`) resizes images to 800px wide and converts them to WebP in `public/product-images/`. That folder is generated and gitignored. Prebuilding the images means on-demand pages don't need a runtime image service on Cloudflare.
+
+## Deploying to Cloudflare Workers
+
+The Worker is configured in `wrangler.jsonc`. Run `npm run generate-types` after changing it.
+
+Before the first deploy with accounts, enable Auth on the Neon `main` branch (Neon console → `main` → Auth, with email and password and no email verification, matching `dev`). Then add the Worker's URL (e.g. `https://marbles-web-app.<account>.workers.dev`) as a trusted domain, and run the migrations against `main` (see "Changing the schema").
+
+```sh
+npx wrangler login
+npx wrangler secret put DATABASE_URL             # paste the Neon "main" branch pooled connection string
+npx wrangler secret put NEON_AUTH_BASE_URL       # the "main" branch's Auth URL
+npx wrangler secret put NEON_AUTH_COOKIE_SECRET  # a new random value: openssl rand -base64 32
+npm run build
+npx wrangler deploy
+```
+
+The build doesn't need database access, because nothing is prerendered. The build copies `.dev.vars` to `dist/server/` for `astro preview`; `wrangler deploy` doesn't upload it, and it is never served.
+
+## Project structure
+
+```text
+db/
+├── migrations/          # Generated SQL migrations (commit these)
+└── seed/                # Seed data, its Zod schema and the seed script
+integrations/
+└── product-images.mjs   # Prebuilds product photos as WebP
+src/
+├── actions/index.ts     # Auth and cart Astro Actions
+├── assets/products/     # Product photos (see "Adding product images")
+├── components/          # Astro (.astro) and React (.tsx) components
+├── layouts/Layout.astro # Shared page shell; imports Tailwind
+├── lib/
+│   ├── auth/
+│   │   ├── server.ts     # Managed Better Auth for the current request
+│   │   └── redirect.ts   # Safe post-sign-in redirects (shared with the browser)
+│   ├── cart-cookie.ts    # Legacy anonymous cart cookie (merged on sign-in)
+│   ├── db/
+│   │   ├── schema.ts     # Drizzle schema (source of truth for migrations)
+│   │   ├── client.ts     # Neon HTTP client
+│   │   ├── catalog.ts    # Catalogue queries
+│   │   └── cart.ts       # Cart queries + stock checks
+│   └── product.ts        # Shared types, pricing, stock and formatting helpers
+├── middleware.ts        # Catalogue loader, session, protected pages, legacy cart merge
+├── pages/               # Routes
+└── stores/cart.ts       # Browser cart store, synced with the server
+drizzle.config.ts        # drizzle-kit config
+wrangler.jsonc           # Cloudflare Worker config
+```

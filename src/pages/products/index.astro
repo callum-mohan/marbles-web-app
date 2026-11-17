@@ -1,0 +1,16 @@
+---
+import ProductBrowser from '../../components/ProductBrowser';
+import Layout from '../../layouts/Layout.astro';
+
+export const prerender = false;
+
+const { products, categories } = await Astro.locals.catalog();
+---
+
+<Layout title="Shop all marbles" showHeaderSearch={false}>
+	<h1 class="text-3xl font-bold tracking-tight text-stone-900">Shop all marbles</h1>
+	<p class="mt-2 text-stone-600">Search, filter by category and sort the whole collection.</p>
+	<div class="mt-8">
+		<ProductBrowser client:load products={products} categories={categories} />
+	</div>
+</Layout>

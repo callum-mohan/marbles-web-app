@@ -1,0 +1,7 @@
+# Secrets for the local Cloudflare runtime (astro dev / astro build / astro preview). Copy to .dev.vars.
+DATABASE_URL="postgresql://USER:PASSWORD@ep-xxxx-pooler.eu-west-2.aws.neon.tech/marbles?sslmode=require"
+
+# Managed Better Auth (Neon Auth) for the same branch: Neon console → Auth → Configuration → Auth URL.
+NEON_AUTH_BASE_URL="https://ep-xxxx.neonauth.c-2.eu-west-2.aws.neon.tech/marbles/auth"
+# Signs the cached session cookie. At least 32 characters: openssl rand -base64 32
+NEON_AUTH_COOKIE_SECRET=""

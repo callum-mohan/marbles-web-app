@@ -1,0 +1,47 @@
+---
+import ProductCard from '../../components/ProductCard';
+import ProductPurchase from '../../components/ProductPurchase';
+import Layout from '../../layouts/Layout.astro';
+
+export const prerender = false;
+
+const { products, categories } = await Astro.locals.catalog();
+const product = products.find((p) => p.id === Astro.params.slug);
+if (!product) return new Response(null, { status: 404 });
+
+const related = products.filter((p) => p.category === product.category && p.id !== product.id).slice(0, 4);
+const category = categories.find((c) => c.slug === product.category);
+---
+
+<Layout title={product.name} description={product.description}>
+	<nav aria-label="Breadcrumb" class="mb-6 text-sm text-stone-600">
+		<ol class="flex flex-wrap items-center gap-2">
+			<li><a href="/products" class="hover:text-indigo-700">Shop</a></li>
+			<li aria-hidden="true">/</li>
+			<li><a href={`/products?category=${product.category}`} class="hover:text-indigo-700">{category?.name}</a></li>
+			<li aria-hidden="true">/</li>
+			<li aria-current="page" class="font-medium text-stone-900">{product.name}</li>
+		</ol>
+	</nav>
+
+	<ProductPurchase client:load product={product} signedIn={Astro.locals.user !== null}>
+		<p class="leading-relaxed text-stone-700">{product.description}</p>
+	</ProductPurchase>
+
+	{
+		related.length > 0 && (
+			<section aria-labelledby="related-heading" class="mt-20">
+				<h2 id="related-heading" class="text-2xl font-bold tracking-tight text-stone-900">
+					More from {category?.name}
+				</h2>
+				<ul class="mt-6 grid grid-cols-2 gap-4 sm:gap-6 lg:grid-cols-4">
+					{related.map((p) => (
+						<li class="flex">
+							<ProductCard product={p} />
+						</li>
+					))}
+				</ul>
+			</section>
+		)
+	}
+</Layout>

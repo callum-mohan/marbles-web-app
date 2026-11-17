@@ -1,0 +1,299 @@
+[
+	{
+		"id": "classic-cats-eye",
+		"name": "Classic Cat's Eye",
+		"category": "classic",
+		"description": "The marble everyone remembers from the playground: crystal-clear glass with a vivid vane of colour suspended through the centre. Machine-made for a perfectly round, true roll.",
+		"basePrice": 45,
+		"colour": "#1e6fd9",
+		"accent": "#ffffff",
+		"featured": true,
+		"options": {
+			"size": [{ "label": "16mm", "priceDelta": 0 }, { "label": "22mm", "priceDelta": 20 }],
+			"colour": [
+				{ "label": "Ocean Blue", "hex": "#1e6fd9" },
+				{ "label": "Emerald", "hex": "#10a35a" },
+				{ "label": "Ruby", "hex": "#d1283b" },
+				{ "label": "Amber", "hex": "#e69a1a" }
+			],
+			"packSize": [{ "label": "Single", "quantity": 1 }, { "label": "Pack of 10", "quantity": 10 }],
+			"finish": [{ "label": "Glossy" }, { "label": "Frosted" }]
+		}
+	},
+	{
+		"id": "crystal-clearie",
+		"name": "Crystal Clearie",
+		"category": "classic",
+		"description": "Pure, tinted glass with no core at all, so light passes straight through. Lovely in a sunny window or at the bottom of a vase.",
+		"basePrice": 35,
+		"colour": "#9fd8ec",
+		"accent": "#ffffff",
+		"options": {
+			"colour": [
+				{ "label": "Clear", "hex": "#cfe8f3" },
+				{ "label": "Aqua", "hex": "#5fd3e0" },
+				{ "label": "Rose", "hex": "#f4a6c0" }
+			],
+			"packSize": [
+				{ "label": "Single", "quantity": 1 },
+				{ "label": "Pack of 10", "quantity": 10 },
+				{ "label": "Pack of 50", "quantity": 50 }
+			],
+			"finish": [{ "label": "Glossy" }, { "label": "Frosted" }]
+		}
+	},
+	{
+		"id": "rainbow-swirl",
+		"name": "Rainbow Swirl",
+		"category": "classic",
+		"description": "Opaque white base glass wrapped in ribbons of purple, orange and yellow. No two swirls are ever quite the same.",
+		"basePrice": 55,
+		"colour": "#8b5cf6",
+		"accent": "#f59e0b",
+		"options": {
+			"size": [{ "label": "16mm", "priceDelta": 0 }, { "label": "22mm", "priceDelta": 25 }],
+			"packSize": [{ "label": "Single", "quantity": 1 }, { "label": "Pack of 10", "quantity": 10 }]
+		}
+	},
+	{
+		"id": "onionskin",
+		"name": "Onionskin",
+		"category": "classic",
+		"description": "Layer upon layer of fine coloured strands give this classic its namesake 'onion skin' depth. A reproduction of a Victorian favourite.",
+		"basePrice": 65,
+		"colour": "#f97316",
+		"accent": "#fde68a",
+		"options": {
+			"colour": [
+				{ "label": "Sunset", "hex": "#f97316" },
+				{ "label": "Lagoon", "hex": "#0ea5e9" }
+			],
+			"finish": [{ "label": "Glossy" }, { "label": "Matte" }]
+		}
+	},
+	{
+		"id": "bumblebee-shooter",
+		"name": "Bumblebee Shooter",
+		"category": "shooters",
+		"description": "Bold black-and-yellow banding and a satisfying weight in the hand. The shooter of choice for serious ring games.",
+		"basePrice": 120,
+		"colour": "#facc15",
+		"accent": "#1c1917",
+		"featured": true,
+		"options": {
+			"size": [{ "label": "25mm", "priceDelta": 0 }, { "label": "35mm", "priceDelta": 80 }],
+			"finish": [{ "label": "Glossy" }, { "label": "Matte" }]
+		}
+	},
+	{
+		"id": "galaxy-shooter",
+		"name": "Galaxy Shooter",
+		"category": "shooters",
+		"description": "Deep-space colours flecked with shimmering aventurine 'stars'. Hold it up to the light and you'll find a whole universe inside.",
+		"basePrice": 180,
+		"colour": "#6d28d9",
+		"accent": "#e0e7ff",
+		"options": {
+			"size": [
+				{ "label": "25mm", "priceDelta": 0 },
+				{ "label": "35mm", "priceDelta": 100 },
+				{ "label": "50mm", "priceDelta": 250 }
+			],
+			"colour": [
+				{ "label": "Nebula Purple", "hex": "#6d28d9" },
+				{ "label": "Deep Space", "hex": "#1e293b" },
+				{ "label": "Aurora Green", "hex": "#059669" }
+			]
+		}
+	},
+	{
+		"id": "steelie",
+		"name": "Steelie",
+		"category": "shooters",
+		"description": "A solid chromed-steel ball. Heavy, fast and almost unstoppable on a hard floor; many local rules ban them for exactly that reason.",
+		"basePrice": 150,
+		"colour": "#9ca3af",
+		"accent": "#f8fafc",
+		"options": {
+			"size": [{ "label": "25mm", "priceDelta": 0 }, { "label": "35mm", "priceDelta": 90 }],
+			"finish": [{ "label": "Polished" }, { "label": "Brushed" }]
+		}
+	},
+	{
+		"id": "oxblood-shooter",
+		"name": "Oxblood Shooter",
+		"category": "shooters",
+		"description": "Milky glass streaked with the deep red 'oxblood' colour prized by collectors, sized up for play.",
+		"basePrice": 140,
+		"colour": "#7f1d1d",
+		"accent": "#fef3c7",
+		"options": {
+			"size": [{ "label": "25mm", "priceDelta": 0 }, { "label": "35mm", "priceDelta": 85 }]
+		}
+	},
+	{
+		"id": "dichroic-nebula",
+		"name": "Dichroic Nebula",
+		"category": "art-glass",
+		"description": "Hand-torched borosilicate with layers of dichroic glass that shift from teal to violet as you turn it. Each piece is signed by the artist.",
+		"basePrice": 2400,
+		"colour": "#0f766e",
+		"accent": "#c084fc",
+		"featured": true,
+		"options": {
+			"size": [{ "label": "30mm", "priceDelta": 0 }, { "label": "40mm", "priceDelta": 1200 }],
+			"finish": [{ "label": "Glossy" }, { "label": "Frosted" }]
+		}
+	},
+	{
+		"id": "fumed-vortex",
+		"name": "Fumed Vortex",
+		"category": "art-glass",
+		"description": "Precious metals are vaporised onto the glass during working, creating a vortex that glows gold or silver depending on the light behind it.",
+		"basePrice": 3200,
+		"colour": "#ca8a04",
+		"accent": "#fef9c3",
+		"options": {
+			"colour": [
+				{ "label": "Gold Fume", "hex": "#ca8a04" },
+				{ "label": "Silver Fume", "hex": "#94a3b8" }
+			]
+		}
+	},
+	{
+		"id": "ocean-implosion",
+		"name": "Ocean Implosion",
+		"category": "art-glass",
+		"description": "An implosion pattern of blues and whites drawn inwards to a single point. It looks like peering down into a whirlpool.",
+		"basePrice": 2800,
+		"colour": "#0369a1",
+		"accent": "#e0f2fe",
+		"options": {
+			"size": [{ "label": "35mm", "priceDelta": 0 }, { "label": "45mm", "priceDelta": 1400 }]
+		}
+	},
+	{
+		"id": "millefiori-garden",
+		"name": "Millefiori Garden",
+		"category": "art-glass",
+		"description": "Dozens of tiny 'thousand flower' glass canes set into a clear dome. A miniature garden you can hold. Single size, single finish.",
+		"basePrice": 1950,
+		"colour": "#db2777",
+		"accent": "#86efac",
+		"featured": true
+	},
+	{
+		"id": "vintage-corkscrew",
+		"name": "Vintage-Style Corkscrew",
+		"category": "collectibles",
+		"description": "Twin spirals of colour twist around an opaque core in the style of 1930s American machine-made marbles.",
+		"basePrice": 850,
+		"colour": "#b91c1c",
+		"accent": "#fefce8",
+		"options": {
+			"colour": [
+				{ "label": "Oxblood", "hex": "#b91c1c" },
+				{ "label": "Cobalt", "hex": "#1d4ed8" }
+			]
+		}
+	},
+	{
+		"id": "sulphide-fox",
+		"name": "Sulphide Fox",
+		"category": "collectibles",
+		"description": "A silvery figure of a fox suspended inside a large clear sphere, made using the traditional Victorian sulphide technique.",
+		"basePrice": 4500,
+		"colour": "#e2e8f0",
+		"accent": "#f97316",
+		"featured": true,
+		"options": {
+			"size": [{ "label": "40mm", "priceDelta": 0 }, { "label": "50mm", "priceDelta": 1500 }]
+		}
+	},
+	{
+		"id": "gold-banded-lutz",
+		"name": "Gold-Banded Lutz Style",
+		"category": "collectibles",
+		"description": "Fine copper-aventurine bands that sparkle like gold, inspired by the German hand-made marbles of the 1800s.",
+		"basePrice": 3800,
+		"colour": "#1e3a8a",
+		"accent": "#fbbf24"
+	},
+	{
+		"id": "opalescent-moonie",
+		"name": "Opalescent Moonie",
+		"category": "collectibles",
+		"description": "Translucent opal glass with a soft, moonlit glow. Hold it to the light to see the fiery orange edge.",
+		"basePrice": 600,
+		"colour": "#e9d5ff",
+		"accent": "#fb923c",
+		"options": {
+			"packSize": [{ "label": "Single", "quantity": 1 }, { "label": "Set of 5", "quantity": 5 }],
+			"finish": [{ "label": "Glossy" }, { "label": "Matte" }]
+		}
+	},
+	{
+		"id": "mixed-classics-bag",
+		"name": "Mixed Classics Bag",
+		"category": "bulk",
+		"description": "A generous mix of cat's eyes, clearies and swirls in assorted colours. Perfect for games nights and classrooms.",
+		"basePrice": 20,
+		"colour": "#22c55e",
+		"accent": "#3b82f6",
+		"featured": true,
+		"options": {
+			"packSize": [
+				{ "label": "50 marbles", "quantity": 50 },
+				{ "label": "100 marbles", "quantity": 100 },
+				{ "label": "250 marbles", "quantity": 250 }
+			]
+		}
+	},
+	{
+		"id": "flat-glass-gems",
+		"name": "Flat Glass Gems",
+		"category": "bulk",
+		"description": "Flat-backed glass gems for vase fillers, mosaics, board-game tokens and crafts.",
+		"basePrice": 8,
+		"colour": "#38bdf8",
+		"accent": "#ffffff",
+		"options": {
+			"colour": [
+				{ "label": "Clear", "hex": "#cfe8f3" },
+				{ "label": "Blue", "hex": "#38bdf8" },
+				{ "label": "Green", "hex": "#4ade80" },
+				{ "label": "Mixed", "hex": "#a78bfa" }
+			],
+			"packSize": [
+				{ "label": "100 gems", "quantity": 100 },
+				{ "label": "250 gems", "quantity": 250 },
+				{ "label": "500 gems", "quantity": 500 }
+			],
+			"finish": [{ "label": "Glossy" }, { "label": "Frosted" }]
+		}
+	},
+	{
+		"id": "party-shooter-bag",
+		"name": "Party Shooter Bag",
+		"category": "bulk",
+		"description": "Assorted 25mm shooters in a drawstring bag. Ideal as party-bag fillers or for running a school tournament.",
+		"basePrice": 70,
+		"colour": "#ef4444",
+		"accent": "#fde047",
+		"options": {
+			"packSize": [
+				{ "label": "10 shooters", "quantity": 10 },
+				{ "label": "25 shooters", "quantity": 25 }
+			]
+		}
+	},
+	{
+		"id": "starter-game-set",
+		"name": "Starter Game Set",
+		"category": "bulk",
+		"description": "Everything you need to play: 30 assorted marbles, 2 shooters, a cotton drawstring bag and an illustrated rules card covering five classic games.",
+		"basePrice": 1499,
+		"colour": "#f59e0b",
+		"accent": "#7c3aed"
+	}
+]

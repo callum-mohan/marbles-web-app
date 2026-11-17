@@ -1,0 +1,28 @@
+---
+const { categories } = await Astro.locals.catalog();
+---
+
+<footer class="mt-24 border-t border-stone-200 bg-white">
+	<div class="mx-auto grid max-w-7xl gap-8 px-4 py-12 sm:grid-cols-2 sm:px-6 lg:px-8">
+		<div>
+			<p class="font-bold text-stone-900">Lost Your Marbles</p>
+			<p class="mt-2 max-w-sm text-sm text-stone-600">
+				A demo shop with mock data. Products, prices and stock are not real, and nothing is ever charged.
+			</p>
+		</div>
+		<nav aria-label="Categories">
+			<p class="text-sm font-semibold text-stone-900">Shop by category</p>
+			<ul class="mt-2 grid grid-cols-2 gap-1 text-sm">
+				{
+					categories.map((c) => (
+						<li>
+							<a href={`/products?category=${c.slug}`} class="text-stone-600 hover:text-indigo-700">
+								{c.name}
+							</a>
+						</li>
+					))
+				}
+			</ul>
+		</nav>
+	</div>
+</footer>

@@ -1,0 +1,86 @@
+---
+import MarblePlaceholder from '../components/MarblePlaceholder';
+import ProductCard from '../components/ProductCard';
+import Layout from '../layouts/Layout.astro';
+
+// Rendered per request so the header can show the signed-in user without a flash.
+export const prerender = false;
+
+const { products, categories } = await Astro.locals.catalog();
+const featured = products.filter((p) => p.featured);
+const categoryPreview = Object.fromEntries(
+	categories.map((c) => [c.slug, products.find((p) => p.category === c.slug)]),
+);
+---
+
+<Layout>
+	<section class="relative overflow-hidden rounded-3xl bg-gradient-to-br from-indigo-700 via-indigo-600 to-violet-600 px-6 py-16 text-white sm:px-12 sm:py-24">
+		<div class="relative z-10 max-w-xl">
+			<p class="text-sm font-semibold tracking-widest text-indigo-200 uppercase">Glass marbles since… just now</p>
+			<h1 class="mt-3 text-4xl font-bold tracking-tight sm:text-5xl">Lose your marbles. Find new ones.</h1>
+			<p class="mt-4 text-lg text-indigo-100">
+				Playground classics, ring-winning shooters and one-of-a-kind art glass, all in one place.
+			</p>
+			<div class="mt-8 flex flex-wrap gap-3">
+				<a href="/products" class="rounded-lg bg-white px-6 py-3 font-semibold text-indigo-700 shadow hover:bg-indigo-50">
+					Shop all marbles
+				</a>
+				<a
+					href="/products?category=art-glass"
+					class="rounded-lg px-6 py-3 font-semibold text-white ring-1 ring-white/60 hover:bg-white/10"
+				>
+					Explore art glass
+				</a>
+			</div>
+		</div>
+		<div aria-hidden="true" class="pointer-events-none absolute -right-16 -bottom-20 hidden w-[28rem] md:block">
+			<MarblePlaceholder colour="#22d3ee" accent="#fbbf24" />
+		</div>
+		<div aria-hidden="true" class="pointer-events-none absolute top-6 right-64 hidden w-28 lg:block">
+			<MarblePlaceholder colour="#f43f5e" accent="#ffffff" />
+		</div>
+	</section>
+
+	<section aria-labelledby="categories-heading" class="mt-16">
+		<h2 id="categories-heading" class="text-2xl font-bold tracking-tight text-stone-900">Shop by category</h2>
+		<ul class="mt-6 grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-5">
+			{
+				categories.map((c) => {
+					const preview = categoryPreview[c.slug];
+					return (
+						<li>
+							<a
+								href={`/products?category=${c.slug}`}
+								class="group flex h-full flex-col items-center rounded-2xl border border-stone-200 bg-white p-4 text-center transition hover:border-indigo-300 hover:shadow-md"
+							>
+								{preview && (
+									<div class="w-20 transition group-hover:scale-105" aria-hidden="true">
+										<MarblePlaceholder colour={preview.colour} accent={preview.accent} />
+									</div>
+								)}
+								<span class="mt-2 font-semibold text-stone-900">{c.name}</span>
+								<span class="mt-1 text-xs text-stone-600">{c.description}</span>
+							</a>
+						</li>
+					);
+				})
+			}
+		</ul>
+	</section>
+
+	<section aria-labelledby="featured-heading" class="mt-16">
+		<div class="flex items-baseline justify-between gap-4">
+			<h2 id="featured-heading" class="text-2xl font-bold tracking-tight text-stone-900">Featured marbles</h2>
+			<a href="/products" class="text-sm font-medium text-indigo-700 hover:underline">View all →</a>
+		</div>
+		<ul class="mt-6 grid grid-cols-2 gap-4 sm:gap-6 lg:grid-cols-3">
+			{
+				featured.map((product) => (
+					<li class="flex">
+						<ProductCard product={product} />
+					</li>
+				))
+			}
+		</ul>
+	</section>
+</Layout>

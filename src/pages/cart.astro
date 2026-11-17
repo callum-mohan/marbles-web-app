@@ -1,0 +1,17 @@
+---
+import CartView from '../components/CartView';
+import Layout from '../layouts/Layout.astro';
+
+export const prerender = false;
+
+const { products } = await Astro.locals.catalog();
+---
+
+<Layout title="Your cart">
+	<h1 class="text-3xl font-bold tracking-tight text-stone-900">Your cart</h1>
+	<div class="mt-8">
+		<CartView client:only="react" products={products}>
+			<p slot="fallback" class="text-stone-600">Loading your cart…</p>
+		</CartView>
+	</div>
+</Layout>
