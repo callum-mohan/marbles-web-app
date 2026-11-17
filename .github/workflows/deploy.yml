@@ -1,7 +1,6 @@
-name: CI / Deploy
+name: Deploy
 
 on:
-  pull_request:
   push:
     branches: [main]
   workflow_dispatch:
@@ -10,24 +9,19 @@ permissions:
   contents: read
 
 jobs:
-  verify:
-    name: Type-check and build
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-node@v7
-        with:
-          node-version-file: .nvmrc
-          cache: npm
-      - run: npm ci
-      - run: npm run check
-      - run: npm run build
+  ci:
+    name: CI
+    uses: ./.github/workflows/ci.yml
 
   deploy:
     name: Deploy to Cloudflare Workers
-    needs: verify
-    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    needs: ci
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
+    # Using an environment makes GitHub record each run as a deployment (shown as in progress while it runs).
+    environment:
+      name: production
+      url: https://www.lostyourmarbles.co.uk
     concurrency:
       group: production
       cancel-in-progress: false

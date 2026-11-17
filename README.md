@@ -102,13 +102,16 @@ Production is served at **https://www.lostyourmarbles.co.uk**. The Worker is con
 
 ### CI/CD
 
-`.github/workflows/deploy.yml` type-checks and builds every pull request and every push to `main`. On a push to `main` (or a manual run), it then deploys:
+- **CI** (`.github/workflows/ci.yml`) type-checks and builds every pull request.
+- **Deploy** (`.github/workflows/deploy.yml`) runs on every push to `main`, or manually from the Actions tab against `main`. It runs CI first and then deploys to the `production` GitHub environment. Each run shows under the repository's **Deployments** (in progress while running, then active or failed) and links to the live site. The deploy steps are:
 
 1. `npm run build`
 2. `npm run db:migrate` against the Neon `main` branch, but only if the `MIGRATION_DATABASE_URL` secret is set
 3. `npx wrangler deploy`
 
-Migrations run before the new Worker goes live, so they must stay compatible with the code that's already deployed.
+Migrations run before the new Worker goes live, so they must stay compatible with the code that's already deployed. Deploys never run at the same time: a newer deploy waits for the current one to finish and replaces any deploy that's still waiting.
+
+GitHub creates the `production` environment on the first deploy. To add required reviewers or restrict deploys to `main`, go to Settings → Environments → `production`.
 
 ### One-off setup
 
@@ -147,7 +150,8 @@ The build doesn't need database access or secrets, because nothing is prerendere
 
 ```text
 .github/workflows/
-└── deploy.yml           # CI: type-check + build; deploys main to Cloudflare
+├── ci.yml               # CI: type-check + build (PRs; reused by deploy.yml)
+└── deploy.yml           # CD: runs CI, then deploys main to Cloudflare (production environment)
 db/
 ├── migrations/          # Generated SQL migrations (commit these)
 └── seed/                # Seed data, its Zod schema and the seed script
