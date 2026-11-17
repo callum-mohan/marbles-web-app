@@ -64,10 +64,7 @@
 		"colour": "#f97316",
 		"accent": "#fde68a",
 		"options": {
-			"colour": [
-				{ "label": "Sunset", "hex": "#f97316" },
-				{ "label": "Lagoon", "hex": "#0ea5e9" }
-			],
+			"colour": [{ "label": "Sunset", "hex": "#f97316" }, { "label": "Lagoon", "hex": "#0ea5e9" }],
 			"finish": [{ "label": "Glossy" }, { "label": "Matte" }]
 		}
 	},
@@ -154,10 +151,7 @@
 		"colour": "#ca8a04",
 		"accent": "#fef9c3",
 		"options": {
-			"colour": [
-				{ "label": "Gold Fume", "hex": "#ca8a04" },
-				{ "label": "Silver Fume", "hex": "#94a3b8" }
-			]
+			"colour": [{ "label": "Gold Fume", "hex": "#ca8a04" }, { "label": "Silver Fume", "hex": "#94a3b8" }]
 		}
 	},
 	{
@@ -191,10 +185,7 @@
 		"colour": "#b91c1c",
 		"accent": "#fefce8",
 		"options": {
-			"colour": [
-				{ "label": "Oxblood", "hex": "#b91c1c" },
-				{ "label": "Cobalt", "hex": "#1d4ed8" }
-			]
+			"colour": [{ "label": "Oxblood", "hex": "#b91c1c" }, { "label": "Cobalt", "hex": "#1d4ed8" }]
 		}
 	},
 	{
@@ -281,10 +272,7 @@
 		"colour": "#ef4444",
 		"accent": "#fde047",
 		"options": {
-			"packSize": [
-				{ "label": "10 shooters", "quantity": 10 },
-				{ "label": "25 shooters", "quantity": 25 }
-			]
+			"packSize": [{ "label": "10 shooters", "quantity": 10 }, { "label": "25 shooters", "quantity": 25 }]
 		}
 	},
 	{

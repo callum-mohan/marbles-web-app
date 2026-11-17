@@ -1,7 +1,7 @@
 import { actions } from 'astro:actions';
 import { atom, computed, onMount } from 'nanostores';
 import { loginUrl } from '../lib/auth/redirect';
-import { cartItemKey, MAX_QUANTITY, OPTION_KEYS, selectionKey, type CartItem, type Selection } from '../lib/product';
+import { type CartItem, cartItemKey, MAX_QUANTITY, OPTION_KEYS, type Selection, selectionKey } from '../lib/product';
 
 /**
  * The cart lives in Neon and belongs to the signed-in user (guests have none). This store mirrors it in the browser:

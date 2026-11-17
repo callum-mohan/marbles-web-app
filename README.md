@@ -17,16 +17,19 @@ cp .dev.vars.example .dev.vars  # used by the local Cloudflare runtime (dev, bui
 npm run dev                     # http://localhost:4321
 ```
 
-| Command               | Action                                                                 |
-| :-------------------- | :--------------------------------------------------------------------- |
-| `npm run dev`         | Start the dev server (runs in Cloudflare's `workerd` runtime)          |
-| `npm run build`       | Build the Worker to `./dist/`                                          |
-| `npm run preview`     | Preview the production build locally in `workerd`                      |
-| `npm run check`       | Type-check the project                                                 |
-| `npm run db:generate` | Generate a SQL migration from changes to `src/lib/db/schema.ts`        |
-| `npm run db:migrate`  | Apply pending migrations to the database in `DATABASE_URL`             |
-| `npm run db:seed`     | Sync categories, products, options and variants from `db/seed/`        |
-| `npm run db:studio`   | Browse the database with Drizzle Studio                                |
+| Command               | Action                                                          |
+| :-------------------- | :-------------------------------------------------------------- |
+| `npm run dev`         | Start the dev server (runs in Cloudflare's `workerd` runtime)   |
+| `npm run build`       | Build the Worker to `./dist/`                                   |
+| `npm run preview`     | Preview the production build locally in `workerd`               |
+| `npm run check`       | Type-check the project                                          |
+| `npm run lint`        | Check formatting, import order and lint rules with Biome        |
+| `npm run lint:fix`    | Apply Biome's formatting and safe lint fixes                    |
+| `npm run format`      | Format files with Biome                                         |
+| `npm run db:generate` | Generate a SQL migration from changes to `src/lib/db/schema.ts` |
+| `npm run db:migrate`  | Apply pending migrations to the database in `DATABASE_URL`      |
+| `npm run db:seed`     | Sync categories, products, options and variants from `db/seed/` |
+| `npm run db:studio`   | Browse the database with Drizzle Studio                         |
 
 ## Features
 
@@ -51,10 +54,10 @@ Only the interactive parts (cart count, product browser, purchase panel, cart) a
 
 ### Branches
 
-| Neon branch | Used by                                        |
-| :---------- | :--------------------------------------------- |
-| `main`      | Production (the deployed Worker)               |
-| `dev`       | Local development (`.env` and `.dev.vars`)     |
+| Neon branch | Used by                                    |
+| :---------- | :----------------------------------------- |
+| `main`      | Production (the deployed Worker)           |
+| `dev`       | Local development (`.env` and `.dev.vars`) |
 
 To reset `dev` to production data, use **Reset from parent** in the Neon console. For a throwaway branch per feature, create a branch from `main` and point your local files at it.
 
@@ -102,7 +105,7 @@ Production is served at **https://www.lostyourmarbles.co.uk**. The Worker is con
 
 ### CI/CD
 
-- **CI** (`.github/workflows/ci.yml`) type-checks and builds every pull request.
+- **CI** (`.github/workflows/ci.yml`) lints (Biome), type-checks and builds every pull request.
 - **Deploy** (`.github/workflows/deploy.yml`) runs on every push to `main`, or manually from the Actions tab against `main`. It runs CI first and then deploys to the `production` GitHub environment. Each run shows under the repository's **Deployments** (in progress while running, then active or failed) and links to the live site. The deploy steps are:
 
 1. `npm run build`
@@ -125,11 +128,11 @@ GitHub creates the `production` environment on the first deploy. To add required
    - Run the migrations (see "Changing the schema"), and the seed if the branch is empty.
 3. **GitHub** (Settings → Secrets and variables → Actions → Repository secrets):
 
-   | Secret                   | Value                                                                  |
-   | :----------------------- | :--------------------------------------------------------------------- |
-   | `CLOUDFLARE_API_TOKEN`   | The API token from step 1                                               |
-   | `CLOUDFLARE_ACCOUNT_ID`  | Your Cloudflare account ID                                              |
-   | `MIGRATION_DATABASE_URL` | Optional. Neon `main` direct (non-pooled) connection string             |
+   | Secret                   | Value                                                       |
+   | :----------------------- | :---------------------------------------------------------- |
+   | `CLOUDFLARE_API_TOKEN`   | The API token from step 1                                   |
+   | `CLOUDFLARE_ACCOUNT_ID`  | Your Cloudflare account ID                                  |
+   | `MIGRATION_DATABASE_URL` | Optional. Neon `main` direct (non-pooled) connection string |
 
 4. **Worker runtime secrets.** Set these once; they persist across deploys:
 
@@ -150,7 +153,7 @@ The build doesn't need database access or secrets, because nothing is prerendere
 
 ```text
 .github/workflows/
-├── ci.yml               # CI: type-check + build (PRs; reused by deploy.yml)
+├── ci.yml               # CI: lint + type-check + build (PRs; reused by deploy.yml)
 └── deploy.yml           # CD: runs CI, then deploys main to Cloudflare (production environment)
 db/
 ├── migrations/          # Generated SQL migrations (commit these)
@@ -176,6 +179,7 @@ src/
 ├── middleware.ts        # Catalogue loader, session, protected pages, legacy cart merge
 ├── pages/               # Routes
 └── stores/cart.ts       # Browser cart store, synced with the server
+biome.json               # Biome formatter and linter config
 drizzle.config.ts        # drizzle-kit config
 wrangler.jsonc           # Cloudflare Worker config
 ```

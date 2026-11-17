@@ -1,4 +1,4 @@
-import { formatPrice, priceRange, productUrl, type Product } from '../lib/product';
+import { formatPrice, type Product, priceRange, productUrl } from '../lib/product';
 import ProductImage from './ProductImage';
 
 export function PriceFrom({ product }: { product: Product }) {
@@ -18,9 +18,7 @@ export default function ProductCard({ product }: { product: Product }) {
 				<ProductImage product={product} />
 			</div>
 			<div className="flex flex-1 flex-col gap-1 p-4">
-				<p className="text-xs font-medium tracking-wide text-indigo-600 uppercase">
-					{product.categoryName}
-				</p>
+				<p className="text-xs font-medium tracking-wide text-indigo-600 uppercase">{product.categoryName}</p>
 				<h3 className="font-semibold text-stone-900">
 					<a href={productUrl(product)} className="after:absolute after:inset-0 focus:outline-none">
 						{product.name}

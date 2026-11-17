@@ -1,4 +1,4 @@
-import { ActionError, defineAction, type ActionAPIContext } from 'astro:actions';
+import { type ActionAPIContext, ActionError, defineAction } from 'astro:actions';
 import { z } from 'astro/zod';
 import { authErrorMessage } from '../lib/auth/server';
 import {
@@ -11,7 +11,7 @@ import {
 	setItemQuantity,
 } from '../lib/db/cart';
 import { getDb } from '../lib/db/client';
-import { MAX_QUANTITY, type CartItem } from '../lib/product';
+import { type CartItem, MAX_QUANTITY } from '../lib/product';
 
 const label = z.string().min(1).max(100);
 const line = z.object({

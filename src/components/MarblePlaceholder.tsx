@@ -14,6 +14,7 @@ export default function MarblePlaceholder({ colour, accent, label, className }: 
 	const id = useId().replace(/[^a-zA-Z0-9_-]/g, '');
 
 	return (
+		// biome-ignore lint/a11y/noSvgWithoutTitle: role/aria-label or aria-hidden are set via the spread below.
 		<svg
 			viewBox="0 0 100 100"
 			className={className}

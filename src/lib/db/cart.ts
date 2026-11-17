@@ -1,6 +1,6 @@
 import { and, asc, eq, sql } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
-import { MAX_QUANTITY, type CartItem, type Selection } from '../product';
+import { type CartItem, MAX_QUANTITY, type Selection } from '../product';
 import type { Db } from './client';
 import {
 	cartItems,

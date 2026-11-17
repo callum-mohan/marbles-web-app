@@ -6,9 +6,9 @@ import {
 	formatPrice,
 	isValidSelection,
 	maxPacks,
+	type Product,
 	productUrl,
 	unitPrice,
-	type Product,
 } from '../lib/product';
 import { $cart, $cartError, $cartLoaded, clearCart, removeFromCart, setQuantity } from '../stores/cart';
 import ProductImage from './ProductImage';
@@ -66,6 +66,7 @@ export default function CartView({ products }: { products: Product[] }) {
 				<ul className="divide-y divide-stone-200 rounded-2xl border border-stone-200 bg-white">
 					{lines.map(({ key, item, product, price, max, total }) => (
 						<li key={key} className="flex gap-4 p-4 sm:gap-6">
+							{/* biome-ignore lint/a11y/useAnchorContent: decorative duplicate of the product name link below. */}
 							<a
 								href={productUrl(product)}
 								className="h-24 w-24 shrink-0 overflow-hidden rounded-xl bg-gradient-to-br from-stone-50 to-stone-200"
@@ -91,7 +92,9 @@ export default function CartView({ products }: { products: Product[] }) {
 									<p className="mt-1 text-sm text-stone-600">{formatPrice(price)} each</p>
 									{item.quantity > max && (
 										<p className="mt-1 text-sm font-medium text-red-700">
-											{max === 0 ? 'Now out of stock. Please remove it.' : `Only ${max} available. Please reduce the quantity.`}
+											{max === 0
+												? 'Now out of stock. Please remove it.'
+												: `Only ${max} available. Please reduce the quantity.`}
 										</p>
 									)}
 								</div>
@@ -115,11 +118,7 @@ export default function CartView({ products }: { products: Product[] }) {
 						</li>
 					))}
 				</ul>
-				<button
-					type="button"
-					onClick={clearCart}
-					className="mt-4 text-sm text-stone-600 underline hover:text-red-700"
-				>
+				<button type="button" onClick={clearCart} className="mt-4 text-sm text-stone-600 underline hover:text-red-700">
 					Clear cart
 				</button>
 			</section>

@@ -6,8 +6,8 @@ import {
 	productColours,
 	productFinishes,
 	productPackSizes,
-	products,
 	productSizes,
+	products,
 	productVariants,
 } from './schema';
 

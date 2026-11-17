@@ -1,15 +1,15 @@
 import { useStore } from '@nanostores/react';
-import { useEffect, useState, type ReactNode } from 'react';
+import { type ReactNode, useEffect, useState } from 'react';
 import { loginUrl } from '../lib/auth/redirect';
 import {
 	defaultSelection,
 	formatPrice,
 	LOW_STOCK_THRESHOLD,
 	maxPacks,
+	type Product,
 	productUrl,
 	selectionKey,
 	unitPrice,
-	type Product,
 } from '../lib/product';
 import { $cart, $cartError, addToCart } from '../stores/cart';
 import ProductImage from './ProductImage';

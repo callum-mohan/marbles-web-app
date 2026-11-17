@@ -22,7 +22,7 @@ export default function VariantPicker({ product, selection, onChange }: Props) {
 						{OPTION_LABELS[key]}: <span className="font-normal text-stone-500">{selection[key]}</span>
 					</legend>
 					<div className="flex flex-wrap gap-2">
-						{product.options[key]!.map((option) => {
+						{product.options[key]?.map((option) => {
 							const swatch = 'hex' in option ? option.hex : undefined;
 							return (
 								<label

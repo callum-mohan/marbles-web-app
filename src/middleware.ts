@@ -2,9 +2,9 @@ import { defineMiddleware } from 'astro:middleware';
 import { loginUrl } from './lib/auth/redirect';
 import { createAuth, getUser } from './lib/auth/server';
 import { clearCartId, readCartId } from './lib/cart-cookie';
-import { loadCatalog, type Catalog } from './lib/db/catalog';
-import { getDb } from './lib/db/client';
 import { mergeAnonymousCart } from './lib/db/cart';
+import { type Catalog, loadCatalog } from './lib/db/catalog';
+import { getDb } from './lib/db/client';
 
 /** Pages that need a signed-in user. Guests are sent to /login and brought back afterwards. */
 const PROTECTED_PATHS = ['/account', '/cart'];
@@ -24,7 +24,8 @@ export const onRequest = defineMiddleware(async (context, next) => {
 	}
 
 	context.locals.auth = createAuth(context);
-	const user = (context.locals.user = await getUser(context.locals.auth, context));
+	const user = await getUser(context.locals.auth, context);
+	context.locals.user = user;
 
 	const anonymousCartId = user && readCartId(context.cookies);
 	if (user && anonymousCartId) {

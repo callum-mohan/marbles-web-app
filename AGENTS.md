@@ -8,6 +8,10 @@ astro dev --background
 
 Manage the background server with `astro dev stop`, `astro dev status`, and `astro dev logs`.
 
+## Formatting and linting
+
+[Biome](https://biomejs.dev) formats and lints the project (config in `biome.json`), and CI fails if `biome ci` reports a problem. Run `npm run lint:fix` before committing. Explain any `biome-ignore` comment with a reason.
+
 ## Documentation
 
 Full documentation: https://docs.astro.build

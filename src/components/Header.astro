@@ -30,18 +30,20 @@ const isActive = (href: string) => path === href || path.startsWith(`${href}/`);
 
 		{
 			showSearch && (
-				<form action="/products" method="get" role="search" class="ml-auto hidden max-w-xs flex-1 md:block">
-					<label for="site-search" class="sr-only">
-						Search marbles
-					</label>
-					<input
-						id="site-search"
-						type="search"
-						name="q"
-						placeholder="Search marbles…"
-						class="h-9 w-full rounded-full border border-stone-300 bg-white px-4 text-sm focus:border-indigo-600 focus:ring-1 focus:ring-indigo-600 focus:outline-none"
-					/>
-				</form>
+				<search class="ml-auto hidden max-w-xs flex-1 md:block">
+					<form action="/products" method="get">
+						<label for="site-search" class="sr-only">
+							Search marbles
+						</label>
+						<input
+							id="site-search"
+							type="search"
+							name="q"
+							placeholder="Search marbles…"
+							class="h-9 w-full rounded-full border border-stone-300 bg-white px-4 text-sm focus:border-indigo-600 focus:ring-1 focus:ring-indigo-600 focus:outline-none"
+						/>
+					</form>
+				</search>
 			)
 		}
 

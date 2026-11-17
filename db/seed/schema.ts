@@ -30,18 +30,12 @@ export const productSchema = z.object({
 				.array(z.object({ label, priceDelta: z.number().int().nonnegative().default(0) }))
 				.min(1)
 				.optional(),
-			colour: z
-				.array(z.object({ label, hex }))
-				.min(1)
-				.optional(),
+			colour: z.array(z.object({ label, hex })).min(1).optional(),
 			packSize: z
 				.array(z.object({ label, quantity: z.number().int().positive() }))
 				.min(1)
 				.optional(),
-			finish: z
-				.array(z.object({ label }))
-				.min(1)
-				.optional(),
+			finish: z.array(z.object({ label })).min(1).optional(),
 		})
 		.default({}),
 });

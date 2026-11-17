@@ -6,13 +6,13 @@
 import 'dotenv/config';
 import { existsSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
+import { z } from 'astro/zod';
 import { and, eq, isNotNull, isNull, notInArray, or, sql } from 'drizzle-orm';
 import { drizzle, type NodePgDatabase } from 'drizzle-orm/node-postgres';
 import type { PgColumn, PgTable } from 'drizzle-orm/pg-core';
 import pg from 'pg';
-import { z } from 'astro/zod';
 import * as schema from '../../src/lib/db/schema';
-import { categorySchema, productSchema, type ProductSeed } from './schema';
+import { categorySchema, type ProductSeed, productSchema } from './schema';
 
 const ROOT = new URL('../../', import.meta.url);
 const IMAGE_DIR = new URL('src/assets/products/', ROOT);
@@ -157,15 +157,23 @@ async function main() {
 	const categories = await readJson('categories.json', z.array(categorySchema));
 	const products = await readJson('products.json', z.array(productSchema));
 
-	assertUnique(categories.map((c) => c.slug), 'category slug');
-	assertUnique(products.map((p) => p.id), 'product id');
+	assertUnique(
+		categories.map((c) => c.slug),
+		'category slug',
+	);
+	assertUnique(
+		products.map((p) => p.id),
+		'product id',
+	);
 	const categorySlugs = new Set(categories.map((c) => c.slug));
 	for (const product of products) {
 		if (!categorySlugs.has(product.category)) {
 			throw new Error(`Product "${product.id}" has unknown category "${product.category}".`);
 		}
 		if (product.image && !existsSync(new URL(product.image, IMAGE_DIR))) {
-			throw new Error(`Product "${product.id}" references image "${product.image}", but it is not in src/assets/products/.`);
+			throw new Error(
+				`Product "${product.id}" references image "${product.image}", but it is not in src/assets/products/.`,
+			);
 		}
 	}
 

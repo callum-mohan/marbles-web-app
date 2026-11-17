@@ -1,10 +1,12 @@
 ---
 import Layout from '../layouts/Layout.astro';
+import { loginUrl } from '../lib/auth/redirect';
 
 export const prerender = false;
 
-// The middleware only lets signed-in visitors through.
-const user = Astro.locals.user!;
+// The middleware already redirects guests; this also narrows the type.
+const user = Astro.locals.user;
+if (!user) return Astro.redirect(loginUrl(Astro.url.pathname));
 const memberSince = new Intl.DateTimeFormat('en-GB', { dateStyle: 'long' }).format(user.createdAt);
 ---
 

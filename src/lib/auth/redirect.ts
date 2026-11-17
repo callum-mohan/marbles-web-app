@@ -1,6 +1,6 @@
 /** Only same-site paths are allowed as post-sign-in destinations, to avoid open redirects. */
 export function safeRedirect(value: string | null | undefined, fallback = '/'): string {
-	if (!value || !value.startsWith('/') || value.startsWith('//') || value.startsWith('/\\')) return fallback;
+	if (!value?.startsWith('/') || value.startsWith('//') || value.startsWith('/\\')) return fallback;
 	return value;
 }
 

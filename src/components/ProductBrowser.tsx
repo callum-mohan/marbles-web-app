@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { OPTION_KEYS, priceRange, type Category, type Product } from '../lib/product';
+import { type Category, OPTION_KEYS, type Product, priceRange } from '../lib/product';
 import ProductCard from './ProductCard';
 
 const SORTS = {
@@ -43,9 +43,7 @@ function toSearch({ query, category, sort }: Filters): string {
 
 function searchText(product: Product): string {
 	const optionLabels = OPTION_KEYS.flatMap((key) => product.options[key]?.map((o) => o.label) ?? []);
-	return [product.name, product.description, product.categoryName, ...optionLabels]
-		.join(' ')
-		.toLowerCase();
+	return [product.name, product.description, product.categoryName, ...optionLabels].join(' ').toLowerCase();
 }
 
 interface Props {
@@ -78,7 +76,7 @@ export default function ProductBrowser({ products, categories }: Props) {
 		const matches = products.filter(
 			(p) =>
 				(!filters.category || p.category === filters.category) &&
-				terms.every((term) => index.get(p.id)!.includes(term)),
+				terms.every((term) => index.get(p.id)?.includes(term)),
 		);
 
 		const byMinPrice = (p: Product) => priceRange(p).min;
@@ -134,6 +132,7 @@ export default function ProductBrowser({ products, categories }: Props) {
 				</label>
 			</div>
 
+			{/* biome-ignore lint/a11y/useSemanticElements: a fieldset's min-content width would stop the pills wrapping. */}
 			<div role="group" aria-label="Filter by category" className="flex flex-wrap gap-2">
 				<button
 					type="button"

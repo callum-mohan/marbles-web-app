@@ -1,5 +1,5 @@
 import { actions, isInputError } from 'astro:actions';
-import { useState, type SubmitEvent } from 'react';
+import { type SubmitEvent, useState } from 'react';
 
 interface Props {
 	mode: 'signIn' | 'signUp';
@@ -52,7 +52,11 @@ export default function AuthForm({ mode, redirectTo }: Props) {
 		name,
 		className: inputClass,
 		'aria-invalid': fieldErrors[name] ? true : undefined,
-		'aria-describedby': fieldErrors[name] ? `${name}-error` : name === 'password' && isSignUp ? 'password-hint' : undefined,
+		'aria-describedby': fieldErrors[name]
+			? `${name}-error`
+			: name === 'password' && isSignUp
+				? 'password-hint'
+				: undefined,
 	});
 
 	const fieldError = (name: Field) =>

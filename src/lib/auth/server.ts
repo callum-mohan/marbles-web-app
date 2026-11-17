@@ -1,3 +1,4 @@
+import { NEON_AUTH_BASE_URL, NEON_AUTH_COOKIE_SECRET } from 'astro:env/server';
 import {
 	createAuthServer,
 	extractNeonAuthCookies,
@@ -7,7 +8,6 @@ import {
 	type NeonAuthServer,
 } from '@neon/auth/server';
 import type { APIContext } from 'astro';
-import { NEON_AUTH_BASE_URL, NEON_AUTH_COOKIE_SECRET } from 'astro:env/server';
 
 export type Auth = NeonAuthServer;
 
