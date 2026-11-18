@@ -1,13 +1,53 @@
 ---
+import { actions, isInputError } from 'astro:actions';
 import ProductCard from '../../components/ProductCard';
 import ProductPurchase from '../../components/ProductPurchase';
+import ProductReviews, { type ReviewFormState } from '../../components/ProductReviews.astro';
+import WishlistAlert from '../../components/WishlistAlert';
+import WishlistButton from '../../components/WishlistButton';
 import Layout from '../../layouts/Layout.astro';
+import { getDb } from '../../lib/db/client';
+import { getProductReviews } from '../../lib/db/reviews';
+import { getWishlist } from '../../lib/db/wishlist';
+import { productUrl } from '../../lib/product';
 
 export const prerender = false;
 
 const { products, categories } = await Astro.locals.catalog();
 const product = products.find((p) => p.id === Astro.params.slug);
 if (!product) return new Response(null, { status: 404 });
+
+const { user } = Astro.locals;
+
+// The review form and the delete button post back to this page.
+let reviewForm: ReviewFormState | null = null;
+if (Astro.request.method === 'POST') {
+	const submitted = await Astro.request.formData();
+	const isDelete = submitted.get('intent') === 'delete-review';
+	submitted.set('productId', product.id);
+	const { error } = await Astro.callAction(isDelete ? actions.reviews.delete : actions.reviews.save, submitted);
+	if (!error) return Astro.redirect(`${productUrl(product)}?review=${isDelete ? 'deleted' : 'saved'}#reviews`, 303);
+	reviewForm = {
+		values: {
+			rating: String(submitted.get('rating') ?? ''),
+			title: String(submitted.get('title') ?? ''),
+			body: String(submitted.get('body') ?? ''),
+		},
+		errors: isInputError(error) ? error.fields : {},
+		message: isInputError(error) ? null : error.message,
+	};
+}
+
+const db = getDb();
+const [reviews, wishlist] = await Promise.all([
+	getProductReviews(db, product.id, user?.id ?? null),
+	user ? getWishlist(db, user.id) : ([] as string[]),
+]);
+const REVIEW_NOTICES: Record<string, string> = {
+	saved: 'Thanks! Your review has been posted.',
+	deleted: 'Your review has been deleted.',
+};
+const reviewNotice = REVIEW_NOTICES[Astro.url.searchParams.get('review') ?? ''] ?? null;
 
 const related = products.filter((p) => p.category === product.category && p.id !== product.id).slice(0, 4);
 const category = categories.find((c) => c.slug === product.category);
@@ -24,9 +64,11 @@ const category = categories.find((c) => c.slug === product.category);
 		</ol>
 	</nav>
 
-	<ProductPurchase client:load product={product} signedIn={Astro.locals.user !== null}>
+	<ProductPurchase client:load product={product} signedIn={user !== null} wishlisted={wishlist.includes(product.id)}>
 		<p class="leading-relaxed text-stone-700">{product.description}</p>
 	</ProductPurchase>
+
+	<ProductReviews product={product} data={reviews} signedIn={user !== null} notice={reviewNotice} form={reviewForm} />
 
 	{
 		related.length > 0 && (
@@ -37,11 +79,20 @@ const category = categories.find((c) => c.slug === product.category);
 				<ul class="mt-6 grid grid-cols-2 gap-4 sm:gap-6 lg:grid-cols-4">
 					{related.map((p) => (
 						<li class="flex">
-							<ProductCard product={p} />
+							<ProductCard product={p}>
+								<WishlistButton
+									client:idle
+									productId={p.id}
+									productName={p.name}
+									initiallySaved={wishlist.includes(p.id)}
+									signedIn={user !== null}
+								/>
+							</ProductCard>
 						</li>
 					))}
 				</ul>
 			</section>
 		)
 	}
+	<WishlistAlert client:idle />
 </Layout>

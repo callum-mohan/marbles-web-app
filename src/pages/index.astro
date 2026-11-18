@@ -1,12 +1,20 @@
 ---
 import MarblePlaceholder from '../components/MarblePlaceholder';
 import ProductCard from '../components/ProductCard';
+import WishlistAlert from '../components/WishlistAlert';
+import WishlistButton from '../components/WishlistButton';
 import Layout from '../layouts/Layout.astro';
+import { getDb } from '../lib/db/client';
+import { getWishlist } from '../lib/db/wishlist';
 
 // Rendered per request so the header can show the signed-in user without a flash.
 export const prerender = false;
 
-const { products, categories } = await Astro.locals.catalog();
+const { user } = Astro.locals;
+const [{ products, categories }, wishlist] = await Promise.all([
+	Astro.locals.catalog(),
+	user ? getWishlist(getDb(), user.id) : ([] as string[]),
+]);
 const featured = products.filter((p) => p.featured);
 const categoryPreview = Object.fromEntries(
 	categories.map((c) => [c.slug, products.find((p) => p.category === c.slug)]),
@@ -77,10 +85,19 @@ const categoryPreview = Object.fromEntries(
 			{
 				featured.map((product) => (
 					<li class="flex">
-						<ProductCard product={product} />
+						<ProductCard product={product}>
+							<WishlistButton
+								client:idle
+								productId={product.id}
+								productName={product.name}
+								initiallySaved={wishlist.includes(product.id)}
+								signedIn={user !== null}
+							/>
+						</ProductCard>
 					</li>
 				))
 			}
 		</ul>
 	</section>
+	<WishlistAlert client:idle />
 </Layout>

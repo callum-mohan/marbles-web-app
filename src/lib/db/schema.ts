@@ -9,9 +9,11 @@ import {
 	pgEnum,
 	pgSchema,
 	pgTable,
+	primaryKey,
 	text,
 	timestamp,
 	unique,
+	uniqueIndex,
 	uuid,
 } from 'drizzle-orm/pg-core';
 
@@ -278,7 +280,10 @@ export const orderItems = pgTable(
 	],
 );
 
-/** The delivery address a customer asked us to remember, used to prefill checkout. */
+/**
+ * @deprecated Replaced by `addresses` (its rows were copied there as each customer's default). Kept only so the
+ * Worker deployed before that migration keeps working until the new one goes live; drop it in a later migration.
+ */
 export const savedAddresses = pgTable('saved_addresses', {
 	userId: uuid('user_id')
 		.primaryKey()
@@ -290,3 +295,69 @@ export const savedAddresses = pgTable('saved_addresses', {
 	postcode: text('postcode').notNull(),
 	updatedAt: updatedAt(),
 });
+
+/** A customer's address book. At most one address per customer is the default, which checkout preselects. */
+export const addresses = pgTable(
+	'addresses',
+	{
+		id: id(),
+		userId: uuid('user_id')
+			.notNull()
+			.references(() => authUsers.id, { onDelete: 'cascade' }),
+		/** Recipient. */
+		name: text('name').notNull(),
+		addressLine1: text('address_line1').notNull(),
+		addressLine2: text('address_line2'),
+		town: text('town').notNull(),
+		/** UK postcode, normalised (e.g. "SW1A 1AA"). */
+		postcode: text('postcode').notNull(),
+		isDefault: boolean('is_default').notNull().default(false),
+		createdAt: createdAt(),
+		updatedAt: updatedAt(),
+	},
+	(t) => [
+		index('addresses_user_id_idx').on(t.userId),
+		uniqueIndex('addresses_one_default_per_user').on(t.userId).where(sql`${t.isDefault}`),
+	],
+);
+
+/** Products a customer has saved for later. */
+export const wishlistItems = pgTable(
+	'wishlist_items',
+	{
+		userId: uuid('user_id')
+			.notNull()
+			.references(() => authUsers.id, { onDelete: 'cascade' }),
+		productId: text('product_id')
+			.notNull()
+			.references(() => products.id, { onDelete: 'cascade', onUpdate: 'cascade' }),
+		createdAt: createdAt(),
+	},
+	(t) => [primaryKey({ columns: [t.userId, t.productId] }), index('wishlist_items_product_id_idx').on(t.productId)],
+);
+
+/** One review per customer per product, only from customers with a paid order for it. */
+export const productReviews = pgTable(
+	'product_reviews',
+	{
+		id: id(),
+		productId: text('product_id')
+			.notNull()
+			.references(() => products.id, { onDelete: 'cascade', onUpdate: 'cascade' }),
+		userId: uuid('user_id')
+			.notNull()
+			.references(() => authUsers.id, { onDelete: 'cascade' }),
+		/** Shown publicly, e.g. "Callum M." (first name and last initial when the review was written). */
+		authorName: text('author_name').notNull(),
+		rating: integer('rating').notNull(),
+		title: text('title'),
+		body: text('body'),
+		createdAt: createdAt(),
+		updatedAt: updatedAt(),
+	},
+	(t) => [
+		unique('product_reviews_product_user_key').on(t.productId, t.userId),
+		index('product_reviews_user_id_idx').on(t.userId),
+		check('product_reviews_rating_range', sql`${t.rating} between 1 and 5`),
+	],
+);

@@ -11,20 +11,25 @@ import {
 	selectionKey,
 	unitPrice,
 } from '../lib/product';
+import { formatRating } from '../lib/reviews';
 import { $cart, $cartError, addToCart } from '../stores/cart';
 import ProductImage from './ProductImage';
 import QuantityInput from './QuantityInput';
+import StarRating from './StarRating';
 import VariantPicker from './VariantPicker';
+import WishlistButton from './WishlistButton';
 
 interface Props {
 	product: Product;
 	/** Guests are asked to sign in before adding to the cart. */
 	signedIn: boolean;
+	/** Whether the product was on the customer's wishlist when the page was rendered. */
+	wishlisted: boolean;
 	/** Static description markup rendered by Astro. */
 	children?: ReactNode;
 }
 
-export default function ProductPurchase({ product, signedIn, children }: Props) {
+export default function ProductPurchase({ product, signedIn, wishlisted, children }: Props) {
 	const [selection, setSelection] = useState(() => defaultSelection(product));
 	const [quantity, setQuantity] = useState(1);
 	const [status, setStatus] = useState<'idle' | 'added' | 'failed'>('idle');
@@ -49,6 +54,16 @@ export default function ProductPurchase({ product, signedIn, children }: Props) 
 		setQuantity((q) => Math.max(1, Math.min(q, canAdd)));
 	}, [canAdd]);
 
+	const wishlistButton = (
+		<WishlistButton
+			productId={product.id}
+			productName={product.name}
+			initiallySaved={wishlisted}
+			signedIn={signedIn}
+			appearance="labelled"
+		/>
+	);
+
 	const handleAdd = async () => {
 		setStatus('added');
 		const ok = await addToCart(product.id, selection, quantity);
@@ -69,6 +84,22 @@ export default function ProductPurchase({ product, signedIn, children }: Props) 
 						</a>
 					</p>
 					<h1 className="mt-1 text-3xl font-bold tracking-tight text-stone-900 sm:text-4xl">{product.name}</h1>
+					<a
+						href="#reviews"
+						className="mt-2 inline-flex items-center gap-2 text-sm text-stone-600 hover:text-indigo-700"
+					>
+						{product.rating ? (
+							<>
+								<StarRating rating={product.rating.average} />
+								<span aria-hidden="true">{formatRating(product.rating.average)}</span>
+								<span className="underline">
+									{product.rating.count} {product.rating.count === 1 ? 'review' : 'reviews'}
+								</span>
+							</>
+						) : (
+							<span className="underline">No reviews yet</span>
+						)}
+					</a>
 					<p className="mt-3 text-2xl font-semibold text-stone-900">{formatPrice(price)}</p>
 				</div>
 
@@ -108,14 +139,18 @@ export default function ProductPurchase({ product, signedIn, children }: Props) 
 									? 'All available stock is in your cart'
 									: `Add to cart · ${formatPrice(price * quantity)}`}
 						</button>
+						{wishlistButton}
 					</div>
 				) : (
-					<a
-						href={loginUrl(productUrl(product))}
-						className="inline-flex h-10 items-center justify-center rounded-lg bg-indigo-600 px-6 font-semibold text-white shadow-sm transition hover:bg-indigo-500 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600 sm:self-start"
-					>
-						Sign in to add to cart
-					</a>
+					<div className="flex flex-wrap items-center gap-3">
+						<a
+							href={loginUrl(productUrl(product))}
+							className="inline-flex h-10 items-center justify-center rounded-lg bg-indigo-600 px-6 font-semibold text-white shadow-sm transition hover:bg-indigo-500 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600"
+						>
+							Sign in to add to cart
+						</a>
+						{wishlistButton}
+					</div>
 				)}
 
 				<p role="status" className="min-h-6 text-sm">

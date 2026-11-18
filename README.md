@@ -44,21 +44,27 @@ Git runs the hooks with the Node.js on your `PATH`, so run `nvm use` first (Astr
 ## Features
 
 - **Home** (`/`): hero, category tiles and featured products. Rendered on demand.
-- **Shop** (`/products`): search, category filter and sort. State lives in the URL (`?q=&category=&sort=`) so results are shareable. Rendered on demand.
-- **Product detail** (`/products/[slug]`): variant picker (size, colour, pack size, finish), live price, stock level, quantity and add to cart. Rendered on demand.
+- **Shop** (`/products`): search, category filter and sort. State lives in the URL (`?q=&category=&sort=`) so results are shareable. Product cards show the average star rating and a heart to save the product to the wishlist. Rendered on demand.
+- **Product detail** (`/products/[slug]`): variant picker (size, colour, pack size, finish), live price, stock level, quantity, add to cart and save to wishlist, followed by customer reviews. Rendered on demand.
+- **Reviews** (on the product page): average rating, a breakdown by stars and the 50 most recent reviews. Only customers with a paid order for the product can review it: a 1–5 star rating, with an optional title and comment. Reviews are published straight away, and the author can edit or delete theirs. Reviewers are shown by first name and last initial.
+- **Wishlist** (`/wishlist`): products the customer has saved with the heart on a product card or page. Requires sign-in; guests who tap a heart are asked to sign in and brought back.
 - **Cart** (`/cart`): change quantities, remove items, subtotal. Stored in the database against the customer's account, so it follows them across devices. Shows the delivery charge (£3.95, free from £40) and total. Requires sign-in.
-- **Checkout** (`/checkout`): UK delivery address (optionally remembered for next time), order summary, then payment on a [Stripe Checkout](https://docs.stripe.com/payments/checkout) page in test mode. Requires sign-in.
+- **Checkout** (`/checkout`): pick a saved delivery address (the default is preselected) or enter a new UK address (optionally saved to the address book), order summary, then payment on a [Stripe Checkout](https://docs.stripe.com/payments/checkout) page in test mode. Requires sign-in.
 - **Order confirmation** (`/orders/[id]`): items, totals, delivery address and payment status. Only visible to the customer who placed the order.
-- **Accounts**: register (`/register`), sign in (`/login`) and an account page (`/account`) with sign-out. Email and password only, with no email verification. Guests can browse, but "Add to cart" asks them to sign in first and brings them back afterwards (`?redirectTo=`).
+- **Address book** (`/account/addresses`): add, edit and delete up to 10 delivery addresses, and choose the default. Requires sign-in.
+- **Accounts**: register (`/register`), sign in (`/login`) and an account page (`/account`) with sign-out and links to the address book and wishlist. Email and password only, with no email verification. Guests can browse, but "Add to cart" asks them to sign in first and brings them back afterwards (`?redirectTo=`).
 
-Only the interactive parts (cart count, product browser, purchase panel, cart) are hydrated as React islands, sharing cart state via [nanostores](https://github.com/nanostores/nanostores).
+Only the interactive parts (cart count, product browser, purchase panel, cart, wishlist hearts and wishlist page) are hydrated as React islands, sharing cart and wishlist state via [nanostores](https://github.com/nanostores/nanostores). Reviews and the address book are plain HTML forms that post to Astro Actions through their own page, so they work without JavaScript.
 
 ## Architecture
 
 - **Database:** Neon Postgres. The schema is defined with [Drizzle ORM](https://orm.drizzle.team) in `src/lib/db/schema.ts`. At runtime the Worker queries Neon over HTTP with `@neondatabase/serverless` (`drizzle-orm/neon-http`). There's no connection pool to manage.
 - **Catalogue:** `src/middleware.ts` gives every request a lazy `Astro.locals.catalog()`. It loads categories, products, options and stock in a single batched round trip, at most once per request.
-- **Auth:** [Managed Better Auth](https://neon.com/docs/auth/about) (Neon Auth), which stores users and sessions in the branch's `neon_auth` schema. All auth calls are made from the server with `@neon/auth/server` (`src/lib/auth/server.ts`), via Astro Actions (`auth.signIn`, `auth.signUp`) and `POST /logout`, so the browser only ever holds first-party `httpOnly` cookies and no auth SDK is shipped to it. `src/middleware.ts` puts the signed-in user in `Astro.locals.user` (usually from a signed session cookie, without a network call) and redirects guests away from `/cart` and `/account`. Every page renders on demand, so the header's account link (`UserMenu.astro`) is part of the first response and never pops in.
+- **Auth:** [Managed Better Auth](https://neon.com/docs/auth/about) (Neon Auth), which stores users and sessions in the branch's `neon_auth` schema. All auth calls are made from the server with `@neon/auth/server` (`src/lib/auth/server.ts`), via Astro Actions (`auth.signIn`, `auth.signUp`) and `POST /logout`, so the browser only ever holds first-party `httpOnly` cookies and no auth SDK is shipped to it. `src/middleware.ts` puts the signed-in user in `Astro.locals.user` (usually from a signed session cookie, without a network call) and redirects guests away from the pages in `PROTECTED_PATHS` (`/account`, `/cart`, `/checkout`, `/orders`, `/wishlist`). Every page renders on demand, so the header's account link (`UserMenu.astro`) is part of the first response and never pops in.
 - **Cart:** one per user (`carts.user_id`, which references `neon_auth.user` and is deleted with the user). Cart changes go through [Astro Actions](https://docs.astro.build/en/guides/actions/) (`src/actions/index.ts`), which validate options and stock on the server. The browser store (`src/stores/cart.ts`) applies each change immediately, sends the changes to the server in order, and then adopts the server's copy, rolling back if a change is rejected. Older versions of the site kept anonymous carts in a `cart_id` cookie or in `localStorage`; these are merged into the customer's cart the first time they're signed in.
+- **Wishlist:** `wishlist_items` holds one row per user and product (whole products, not variants). The browser store (`src/stores/wishlist.ts`) works like the cart's: hearts update immediately, changes go to the `wishlist.*` actions in order, and the server's list replaces the local copy. Pages pass in whether each product was saved when they were rendered, so hearts don't flicker while the list loads.
+- **Reviews:** `product_reviews` allows one review per user and product. `reviews.save` (`saveReview` in `src/lib/db/reviews.ts`) checks for a `paid` or `fulfilled` order containing the product in the same SQL statement as the insert or update, so the purchase check can't be bypassed. The catalogue loader adds each product's average rating and review count (`Product.rating`).
+- **Address book:** `addresses` holds each customer's saved addresses. A partial unique index allows only one default per customer, so `src/lib/db/addresses.ts` changes the default in one transaction that clears the old default first. Deleting the default makes the most recently used remaining address the default. Checkout sends either a saved `addressId` or `addressId=new` with the address fields. Migration `0003` copied each row of the old single-address `saved_addresses` table into `addresses` as that customer's default. `saved_addresses` is now unused, but it stays in the schema so the previously deployed Worker keeps working until the new one is live. Drop it in a later migration.
 - **Stock:** tracked per variant (size × colour × finish) in single marbles. A pack size multiplies the units used, so "Pack of 10" needs 10 in stock. The UI shows "Out of stock" or "Only N left" and caps quantities; the server enforces the same limits. Adding to a cart doesn't reserve stock; starting checkout does (see "Orders").
 - **Orders:** submitting `/checkout` runs the `checkout.start` action, which turns the cart into a `pending` order in a single SQL statement (`placeOrder` in `src/lib/db/orders.ts`). Prices come from the catalogue and product details are copied onto `order_items`, so orders stay accurate if the catalogue changes. The same statement reserves the stock; if any variant would go below zero, its check constraint aborts the whole statement, so concurrent checkouts can't oversell. The action then creates a Stripe Checkout Session (`src/lib/stripe.ts`) and redirects to it. The cart is left alone until payment.
   - **Paid:** Stripe's `checkout.session.completed` webhook (`/api/stripe/webhook`) marks the order `paid` and removes the ordered lines from the cart. The confirmation page also asks Stripe if the order is still pending, so it doesn't matter which arrives first.
@@ -187,7 +193,7 @@ db/
 integrations/
 └── product-images.mjs   # Prebuilds product photos as WebP
 src/
-├── actions/index.ts     # Auth, cart and checkout Astro Actions
+├── actions/index.ts     # Auth, cart, checkout, wishlist, review and address book Astro Actions
 ├── assets/products/     # Product photos (see "Adding product images")
 ├── components/          # Astro (.astro) and React (.tsx) components
 ├── layouts/Layout.astro # Shared page shell; imports Tailwind
@@ -200,14 +206,20 @@ src/
 │   ├── db/
 │   │   ├── schema.ts     # Drizzle schema (source of truth for migrations)
 │   │   ├── client.ts     # Neon HTTP client
-│   │   ├── catalog.ts    # Catalogue queries
+│   │   ├── addresses.ts  # Address book (saved delivery addresses and the default)
+│   │   ├── catalog.ts    # Catalogue queries, including rating summaries
 │   │   ├── cart.ts       # Cart queries + stock checks
-│   │   └── orders.ts     # Placing, paying and cancelling orders; saved addresses
+│   │   ├── orders.ts     # Placing, paying and cancelling orders
+│   │   ├── reviews.ts    # Product reviews and the verified-purchase check
+│   │   └── wishlist.ts   # Wishlist queries
 │   ├── product.ts        # Shared types, pricing, stock and formatting helpers
+│   ├── reviews.ts        # Review types, limits and author-name formatting (shared with the browser)
 │   └── stripe.ts         # Stripe client, Checkout Sessions and order settlement
 ├── middleware.ts        # Catalogue loader, session, protected pages, legacy cart merge
 ├── pages/               # Routes (api/stripe/webhook.ts receives Stripe events)
-└── stores/cart.ts       # Browser cart store, synced with the server
+└── stores/
+    ├── cart.ts          # Browser cart store, synced with the server
+    └── wishlist.ts      # Browser wishlist store, synced with the server
 biome.json               # Biome formatter and linter config
 drizzle.config.ts        # drizzle-kit config
 wrangler.jsonc           # Cloudflare Worker config

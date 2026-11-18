@@ -1,3 +1,5 @@
+import type { RatingSummary } from './reviews';
+
 export const OPTION_KEYS = ['size', 'colour', 'packSize', 'finish'] as const;
 export type OptionKey = (typeof OPTION_KEYS)[number];
 
@@ -56,6 +58,8 @@ export interface Product {
 	featured: boolean;
 	/** Optimised image URL, if the product has a real image. */
 	imageSrc?: string;
+	/** Customer reviews, or null when there are none yet. */
+	rating: RatingSummary | null;
 	/** The first value of each option is the default selection. */
 	options: ProductOptions;
 	variants: Variant[];
