@@ -8,10 +8,11 @@ const { products } = await Astro.locals.catalog();
 ---
 
 <Layout title="Your cart">
-	<h1 class="text-3xl font-bold tracking-tight text-stone-900">Your cart</h1>
+	<p class="eyebrow">Ready to roll</p>
+	<h1 class="heading-page mt-2">Your cart</h1>
 	<div class="mt-8">
 		<CartView client:only="react" products={products}>
-			<p slot="fallback" class="text-stone-600">Loading your cart…</p>
+			<p slot="fallback" class="text-muted">Loading your cart…</p>
 		</CartView>
 	</div>
 </Layout>

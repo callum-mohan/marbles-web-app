@@ -6,7 +6,7 @@ export default function CartCount() {
 	if (count === 0) return null;
 
 	return (
-		<span className="ml-1.5 inline-grid min-w-5 place-items-center rounded-full bg-indigo-600 px-1.5 text-xs font-semibold text-white">
+		<span className="inline-grid min-w-5 place-items-center rounded-full bg-cobalt px-1.5 text-xs font-bold text-white tabular-nums">
 			{count}
 			<span className="sr-only"> {count === 1 ? 'item' : 'items'}</span>
 		</span>

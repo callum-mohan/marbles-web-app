@@ -9,8 +9,7 @@ interface Props {
 
 type Field = 'name' | 'email' | 'password';
 
-const inputClass =
-	'mt-1 block h-10 w-full rounded-lg border border-stone-300 bg-white px-3 text-stone-900 shadow-sm focus:border-indigo-600 focus:ring-1 focus:ring-indigo-600 focus:outline-none aria-[invalid=true]:border-red-600';
+const inputClass = 'field';
 
 export default function AuthForm({ mode, redirectTo }: Props) {
 	const [pending, setPending] = useState(false);
@@ -61,7 +60,7 @@ export default function AuthForm({ mode, redirectTo }: Props) {
 
 	const fieldError = (name: Field) =>
 		fieldErrors[name] && (
-			<p id={`${name}-error`} className="mt-1 text-sm text-red-700">
+			<p id={`${name}-error`} className="field-error">
 				{fieldErrors[name]}
 			</p>
 		);
@@ -69,14 +68,14 @@ export default function AuthForm({ mode, redirectTo }: Props) {
 	return (
 		<form onSubmit={handleSubmit} noValidate className="space-y-5">
 			{error && (
-				<p role="alert" className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">
+				<p role="alert" className="notice notice-error">
 					{error}
 				</p>
 			)}
 
 			{isSignUp && (
 				<div>
-					<label htmlFor="name" className="block text-sm font-medium text-stone-800">
+					<label htmlFor="name" className="label">
 						Name
 					</label>
 					<input {...fieldProps('name')} type="text" autoComplete="name" required maxLength={100} />
@@ -85,7 +84,7 @@ export default function AuthForm({ mode, redirectTo }: Props) {
 			)}
 
 			<div>
-				<label htmlFor="email" className="block text-sm font-medium text-stone-800">
+				<label htmlFor="email" className="label">
 					Email
 				</label>
 				<input {...fieldProps('email')} type="email" autoComplete="email" required maxLength={254} />
@@ -93,7 +92,7 @@ export default function AuthForm({ mode, redirectTo }: Props) {
 			</div>
 
 			<div>
-				<label htmlFor="password" className="block text-sm font-medium text-stone-800">
+				<label htmlFor="password" className="label">
 					Password
 				</label>
 				<input
@@ -106,17 +105,13 @@ export default function AuthForm({ mode, redirectTo }: Props) {
 				/>
 				{fieldError('password') ??
 					(isSignUp && (
-						<p id="password-hint" className="mt-1 text-sm text-stone-600">
+						<p id="password-hint" className="hint">
 							At least 8 characters.
 						</p>
 					))}
 			</div>
 
-			<button
-				type="submit"
-				disabled={pending}
-				className="h-10 w-full rounded-lg bg-indigo-600 px-6 font-semibold text-white shadow-sm transition hover:bg-indigo-500 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600 disabled:cursor-wait disabled:bg-indigo-400"
-			>
+			<button type="submit" disabled={pending} className="btn btn-primary w-full disabled:cursor-wait">
 				{pending ? (isSignUp ? 'Creating account…' : 'Signing in…') : isSignUp ? 'Create account' : 'Sign in'}
 			</button>
 		</form>

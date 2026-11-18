@@ -11,38 +11,39 @@ const memberSince = new Intl.DateTimeFormat('en-GB', { dateStyle: 'long' }).form
 ---
 
 <Layout title="Your account">
-	<h1 class="text-3xl font-bold tracking-tight text-stone-900">Your account</h1>
-	<div class="mt-8 max-w-xl rounded-2xl border border-stone-200 bg-white p-6">
-		<dl class="divide-y divide-stone-200 text-sm">
+	<p class="eyebrow">Keep track of your marbles</p>
+	<h1 class="heading-page mt-2">Your account</h1>
+	<div class="panel mt-8 max-w-xl p-6 sm:p-8">
+		<dl class="divide-y divide-rule text-sm">
 			<div class="flex justify-between gap-4 pb-3">
-				<dt class="text-stone-600">Name</dt>
-				<dd class="font-medium text-stone-900">{user.name}</dd>
+				<dt class="text-muted">Name</dt>
+				<dd class="font-semibold text-ink">{user.name}</dd>
 			</div>
 			<div class="flex justify-between gap-4 py-3">
-				<dt class="text-stone-600">Email</dt>
-				<dd class="font-medium break-all text-stone-900">{user.email}</dd>
+				<dt class="text-muted">Email</dt>
+				<dd class="font-semibold break-all text-ink">{user.email}</dd>
 			</div>
 			<div class="flex justify-between gap-4 pt-3">
-				<dt class="text-stone-600">Member since</dt>
-				<dd class="font-medium text-stone-900">{memberSince}</dd>
+				<dt class="text-muted">Member since</dt>
+				<dd class="font-semibold text-ink">{memberSince}</dd>
 			</div>
 		</dl>
-		<ul class="mt-6 divide-y divide-stone-200 border-t border-stone-200 text-sm">
+		<ul class="mt-6 divide-y divide-rule border-t border-rule text-sm">
 			<li>
-				<a href="/account/addresses" class="flex justify-between gap-4 py-3 font-medium text-stone-900 hover:text-indigo-700">
+				<a href="/account/addresses" class="flex justify-between gap-4 py-3 font-semibold text-ink hover:text-cobalt-deep hover:underline">
 					Your addresses <span aria-hidden="true">→</span>
 				</a>
 			</li>
 			<li>
-				<a href="/wishlist" class="flex justify-between gap-4 py-3 font-medium text-stone-900 hover:text-indigo-700">
+				<a href="/wishlist" class="flex justify-between gap-4 py-3 font-semibold text-ink hover:text-cobalt-deep hover:underline">
 					Your wishlist <span aria-hidden="true">→</span>
 				</a>
 			</li>
 		</ul>
 		<div class="mt-6 flex flex-wrap items-center gap-4">
-			<a href="/cart" class="rounded-lg bg-indigo-600 px-6 py-2.5 font-semibold text-white hover:bg-indigo-500">View your cart</a>
+			<a href="/cart" class="btn btn-primary">View your cart</a>
 			<form method="post" action="/logout">
-				<button type="submit" class="text-sm font-medium text-stone-700 underline hover:text-red-700">Sign out</button>
+				<button type="submit" class="link-quiet link-danger min-h-6 text-sm font-semibold">Sign out</button>
 			</form>
 		</div>
 	</div>

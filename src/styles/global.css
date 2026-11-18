@@ -1,1 +1,395 @@
 @import "tailwindcss";
+
+/*
+ * Workshop palette: warm paper and soot-dark ink, with cobalt glass as the accent and brass and bottle-green
+ * "cullet" glass in support. Tailwind's default palette is switched off so only these tested colours can be used.
+ * Contrast on paper: ink 14.9:1, ink-soft 8.7:1, muted 6.3:1, cobalt 6.5:1, cobalt-deep 8.9:1,
+ * cullet/danger 6.4:1, brass-deep 6:1, rule-strong 3.5:1 (borders of form controls), white on cobalt 7.5:1.
+ * On cobalt-night: paper 13:1, cobalt-soft 12:1.
+ */
+@theme {
+	--color-*: initial;
+	--color-white: #ffffff;
+	--color-black: #000000;
+
+	--color-paper: #f4eee2;
+	--color-card: #fbf8f2;
+	--color-ink: #211a15;
+	--color-ink-soft: #4b4038;
+	--color-muted: #615448;
+	--color-rule: #ddd2bf;
+	--color-rule-strong: #8c7b68;
+
+	--color-cobalt: #2350a8;
+	--color-cobalt-deep: #1a3d82;
+	--color-cobalt-soft: #dde6f6;
+	--color-cobalt-bright: #5b84d6;
+	--color-cobalt-night: #13254d;
+	--color-brass: #9a6a12;
+	--color-brass-deep: #7a520a;
+	--color-brass-soft: #f7ead0;
+	--color-cullet: #2d5e4f;
+	--color-cullet-soft: #dcebe3;
+	--color-danger: #a3261b;
+	--color-danger-soft: #f8e1dc;
+
+	--font-sans: var(--font-public-sans), system-ui, sans-serif;
+	--font-display: var(--font-fraunces), Georgia, serif;
+}
+
+@layer base {
+	html {
+		/* Keeps focused elements and #anchors clear of the sticky header (WCAG 2.4.11). */
+		scroll-padding-top: 6rem;
+		color-scheme: light;
+	}
+
+	body {
+		background-color: var(--color-paper);
+		/* A faint paper grain. */
+		background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .13 0 0 0 0 .1 0 0 0 0 .08 0 0 0 .045 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+		color: var(--color-ink-soft);
+	}
+
+	h1,
+	h2,
+	h3 {
+		color: var(--color-ink);
+		text-wrap: balance;
+	}
+
+	::selection {
+		background: var(--color-cobalt-soft);
+		color: var(--color-ink);
+	}
+
+	:focus-visible {
+		outline: 3px solid var(--color-ink);
+		outline-offset: 3px;
+	}
+
+	::placeholder {
+		color: var(--color-muted);
+		opacity: 1;
+	}
+}
+
+@layer components {
+	/* Type */
+	.eyebrow {
+		font-size: var(--text-xs);
+		font-weight: 700;
+		letter-spacing: 0.14em;
+		text-transform: uppercase;
+		color: var(--color-cobalt-deep);
+	}
+
+	.heading-display,
+	.heading-page,
+	.heading-section {
+		font-family: var(--font-display);
+		font-weight: 600;
+		letter-spacing: -0.015em;
+		line-height: 1.1;
+		color: var(--color-ink);
+	}
+	.heading-display {
+		font-size: clamp(2.5rem, 1.6rem + 3.6vw, 4.5rem);
+		line-height: 1.02;
+		letter-spacing: -0.025em;
+	}
+	.heading-page {
+		font-size: clamp(2rem, 1.6rem + 1.6vw, 2.75rem);
+	}
+	.heading-section {
+		font-size: clamp(1.5rem, 1.3rem + 0.8vw, 2rem);
+	}
+
+	.link {
+		color: var(--color-cobalt-deep);
+		font-weight: 600;
+		text-decoration: underline;
+		text-decoration-thickness: 1px;
+		text-underline-offset: 0.2em;
+	}
+	.link:hover {
+		color: var(--color-ink);
+		text-decoration-thickness: 2px;
+	}
+	.link-quiet {
+		color: var(--color-ink-soft);
+		text-decoration: underline;
+		text-decoration-color: var(--color-rule-strong);
+		text-underline-offset: 0.2em;
+	}
+	.link-quiet:hover {
+		color: var(--color-ink);
+		text-decoration-color: currentColor;
+	}
+	.link-danger:hover {
+		color: var(--color-danger);
+	}
+
+	/* Buttons: a slightly squared, pressed-glass look rather than pills. Min-height, not height, so text can grow. */
+	.btn {
+		display: inline-flex;
+		align-items: center;
+		justify-content: center;
+		gap: 0.5rem;
+		min-height: 2.75rem;
+		padding: 0.5rem 1.25rem;
+		border: 1px solid transparent;
+		border-radius: 0.375rem;
+		font-weight: 600;
+		line-height: 1.25;
+		text-align: center;
+		transition:
+			background-color 150ms,
+			border-color 150ms,
+			color 150ms;
+	}
+	.btn:disabled,
+	.btn[aria-disabled="true"] {
+		cursor: not-allowed;
+		background: var(--color-rule);
+		border-color: var(--color-rule);
+		color: var(--color-ink-soft);
+		box-shadow: none;
+	}
+	.btn-primary {
+		background: var(--color-cobalt);
+		color: var(--color-white);
+		box-shadow: inset 0 -2px 0 rgb(33 26 21 / 0.25);
+	}
+	.btn-primary:hover:not(:disabled) {
+		background: var(--color-cobalt-deep);
+	}
+	.btn-secondary {
+		background: var(--color-card);
+		border-color: var(--color-rule-strong);
+		color: var(--color-ink);
+	}
+	.btn-secondary:hover:not(:disabled) {
+		border-color: var(--color-ink);
+		background: var(--color-white);
+	}
+
+	/* Forms */
+	.label {
+		display: block;
+		font-size: var(--text-sm);
+		font-weight: 600;
+		color: var(--color-ink);
+	}
+	.field {
+		display: block;
+		width: 100%;
+		min-height: 2.75rem;
+		margin-top: 0.375rem;
+		padding: 0.5rem 0.75rem;
+		border: 1px solid var(--color-rule-strong);
+		border-radius: 0.375rem;
+		background: var(--color-white);
+		color: var(--color-ink);
+	}
+	.field:hover {
+		border-color: var(--color-ink-soft);
+	}
+	.field:focus-visible {
+		border-color: var(--color-ink);
+		outline-offset: 1px;
+	}
+	.field[aria-invalid="true"] {
+		border: 2px solid var(--color-danger);
+	}
+	.hint {
+		margin-top: 0.375rem;
+		font-size: var(--text-sm);
+		color: var(--color-muted);
+	}
+	.field-error {
+		margin-top: 0.375rem;
+		font-size: var(--text-sm);
+		font-weight: 600;
+		color: var(--color-danger);
+	}
+	.check {
+		width: 1.25rem;
+		height: 1.25rem;
+		accent-color: var(--color-cobalt);
+		flex-shrink: 0;
+	}
+
+	/* A choice that wraps a hidden radio, e.g. variant options and saved addresses. */
+	.option {
+		display: flex;
+		align-items: center;
+		gap: 0.5rem;
+		min-height: 2.75rem;
+		padding: 0.5rem 1rem;
+		border: 1px solid var(--color-rule-strong);
+		border-radius: 0.375rem;
+		background: var(--color-white);
+		color: var(--color-ink-soft);
+		cursor: pointer;
+		user-select: none;
+		transition: border-color 150ms;
+	}
+	.option:hover {
+		border-color: var(--color-ink);
+	}
+	.option:has(:checked) {
+		border-color: var(--color-cobalt-deep);
+		box-shadow: inset 0 0 0 1px var(--color-cobalt-deep);
+		background: var(--color-cobalt-soft);
+		color: var(--color-ink);
+		font-weight: 600;
+	}
+	.option:has(:focus-visible) {
+		outline: 3px solid var(--color-ink);
+		outline-offset: 3px;
+	}
+	/* The whole option already shows the focus ring. */
+	.option :focus-visible {
+		outline: none;
+	}
+
+	/* Filter toggles; the tick means the selected state never relies on colour alone. */
+	.chip {
+		display: inline-flex;
+		align-items: center;
+		gap: 0.375rem;
+		min-height: 2.5rem;
+		padding: 0.375rem 1rem;
+		border: 1px solid var(--color-rule-strong);
+		border-radius: 999px;
+		background: var(--color-card);
+		font-size: var(--text-sm);
+		color: var(--color-ink);
+		transition:
+			background-color 150ms,
+			border-color 150ms;
+	}
+	.chip:hover {
+		border-color: var(--color-ink);
+	}
+	.chip[aria-pressed="true"] {
+		background: var(--color-cobalt-deep);
+		border-color: var(--color-cobalt-deep);
+		color: var(--color-white);
+		font-weight: 600;
+	}
+	.chip[aria-pressed="true"]::before {
+		content: "✓" / "";
+	}
+
+	/* Surfaces */
+	.panel {
+		border: 1px solid var(--color-rule);
+		border-radius: 0.5rem;
+		background: var(--color-card);
+	}
+	.empty-state {
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		padding: 3rem 1.5rem;
+		border: 1px dashed var(--color-rule-strong);
+		border-radius: 0.5rem;
+		background: var(--color-card);
+		text-align: center;
+	}
+
+	/* Where a marble rests: a soft, lit dish like a felt-lined specimen tray. */
+	.cradle {
+		position: relative;
+		overflow: hidden;
+		background: radial-gradient(circle at 50% 38%, #fffdf8 0%, #f5eee2 50%, #e9dfcc 100%);
+		box-shadow: inset 0 0 0 1px rgb(33 26 21 / 0.06);
+	}
+
+	.notice {
+		padding: 0.75rem 1rem;
+		border-left: 4px solid;
+		border-radius: 0.25rem;
+		font-size: var(--text-sm);
+		color: var(--color-ink);
+	}
+	.notice-error {
+		border-color: var(--color-danger);
+		background: var(--color-danger-soft);
+	}
+	.notice-success {
+		border-color: var(--color-cullet);
+		background: var(--color-cullet-soft);
+	}
+	.notice-warning {
+		border-color: var(--color-brass);
+		background: var(--color-brass-soft);
+	}
+
+	.badge {
+		display: inline-block;
+		height: fit-content;
+		padding: 0.125rem 0.5rem;
+		border: 1px solid var(--color-cullet);
+		border-radius: 999px;
+		background: var(--color-cullet-soft);
+		font-size: var(--text-xs);
+		font-weight: 600;
+		color: var(--color-cullet);
+	}
+
+	.breadcrumb a {
+		text-decoration: underline;
+		text-decoration-color: var(--color-rule-strong);
+		text-underline-offset: 0.2em;
+	}
+	.breadcrumb a:hover {
+		color: var(--color-ink);
+		text-decoration-color: currentColor;
+	}
+
+	/* Product cards: the whole card is one link, so it gets the focus ring when the link has focus. */
+	.product-card {
+		position: relative;
+		display: flex;
+		width: 100%;
+		flex-direction: column;
+		overflow: hidden;
+		border: 1px solid var(--color-rule);
+		border-radius: 0.5rem;
+		background: var(--color-card);
+		transition:
+			border-color 200ms,
+			box-shadow 200ms;
+	}
+	.product-card:hover {
+		border-color: var(--color-rule-strong);
+		box-shadow: 0 10px 24px -16px rgb(33 26 21 / 0.45);
+	}
+	.product-card:has(.product-card-link:focus-visible) {
+		outline: 3px solid var(--color-ink);
+		outline-offset: 3px;
+	}
+	.product-card-link:focus-visible {
+		outline: none;
+	}
+}
+
+/* Marbles roll a little when you reach for them. Skipped entirely for reduced motion. */
+@media (prefers-reduced-motion: no-preference) {
+	.product-card .cradle > svg {
+		transition: transform 600ms cubic-bezier(0.2, 0.8, 0.2, 1);
+	}
+	.product-card:hover .cradle > svg,
+	.product-card:has(.product-card-link:focus-visible) .cradle > svg {
+		transform: translateX(-4%) rotate(-24deg);
+	}
+	.product-card .cradle > img {
+		transition: transform 600ms cubic-bezier(0.2, 0.8, 0.2, 1);
+	}
+	.product-card:hover .cradle > img {
+		transform: scale(1.04);
+	}
+}

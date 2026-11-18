@@ -180,6 +180,14 @@ To deploy by hand instead, run `npm run build && npx wrangler deploy`.
 
 The build doesn't need database access or secrets, because nothing is prerendered. Locally, the build copies `.dev.vars` to `dist/server/` for `astro preview`; `wrangler deploy` doesn't upload it, and it is never served.
 
+## Design and accessibility
+
+The look is a glassmaker's workshop: warm paper and soot-dark ink with a cobalt-glass accent, supported by brass and bottle-green, with Fraunces for headings and Public Sans for text. Both fonts are OFL-licensed `@fontsource-variable` packages served from this site through Astro's Fonts API (`astro.config.mjs`), so builds need no network and visitors make no third-party requests.
+
+- `src/styles/global.css` defines the palette as Tailwind theme colours (`bg-paper`, `text-ink`, `text-muted`, `bg-cobalt`…) and turns off Tailwind's default palette, so `indigo-600` and friends don't exist. Its header comment lists each colour's contrast ratio.
+- Reuse its component classes (`btn btn-primary`, `field`, `label`, `panel`, `notice notice-error`, `chip`, `option`, `cradle`, `eyebrow`, `heading-page`…) rather than restyling controls with one-off utilities.
+- The site targets WCAG 2.2 AA: text contrast of at least 4.5:1, form-control borders and icons of at least 3:1, a visible 3px focus ring that the sticky header never covers, targets of at least 24px (most buttons and inputs are 44px), and state that never relies on colour alone (filter chips show a tick; empty rating stars are outlines). Motion is opt-in via `prefers-reduced-motion: no-preference`.
+
 ## Project structure
 
 ```text
@@ -196,7 +204,7 @@ src/
 ├── actions/index.ts     # Auth, cart, checkout, wishlist, review and address book Astro Actions
 ├── assets/products/     # Product photos (see "Adding product images")
 ├── components/          # Astro (.astro) and React (.tsx) components
-├── layouts/Layout.astro # Shared page shell; imports Tailwind
+├── layouts/Layout.astro # Shared page shell; loads fonts and global styles
 ├── lib/
 │   ├── auth/
 │   │   ├── server.ts     # Managed Better Auth for the current request
@@ -217,6 +225,7 @@ src/
 │   └── stripe.ts         # Stripe client, Checkout Sessions and order settlement
 ├── middleware.ts        # Catalogue loader, session, protected pages, legacy cart merge
 ├── pages/               # Routes (api/stripe/webhook.ts receives Stripe events)
+├── styles/global.css    # Design tokens (palette, fonts) and shared component classes
 └── stores/
     ├── cart.ts          # Browser cart store, synced with the server
     └── wishlist.ts      # Browser wishlist store, synced with the server

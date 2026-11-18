@@ -3,7 +3,7 @@
 import cloudflare from '@astrojs/cloudflare';
 import react from '@astrojs/react';
 import tailwindcss from '@tailwindcss/vite';
-import { defineConfig, envField } from 'astro/config';
+import { defineConfig, envField, fontProviders } from 'astro/config';
 
 import productImages from './integrations/product-images.mjs';
 
@@ -14,6 +14,46 @@ export default defineConfig({
 	},
 
 	integrations: [react(), productImages()],
+
+	// Fonts come from the @fontsource-variable packages and are served from this site: no third-party requests
+	// for visitors and no network access needed at build time.
+	fonts: [
+		{
+			provider: fontProviders.local(),
+			name: 'Fraunces',
+			cssVariable: '--font-fraunces',
+			fallbacks: ['Georgia', 'serif'],
+			options: {
+				variants: [
+					{
+						src: ['@fontsource-variable/fraunces/files/fraunces-latin-standard-normal.woff2'],
+						weight: '100 900',
+						style: 'normal',
+					},
+					{
+						src: ['@fontsource-variable/fraunces/files/fraunces-latin-standard-italic.woff2'],
+						weight: '100 900',
+						style: 'italic',
+					},
+				],
+			},
+		},
+		{
+			provider: fontProviders.local(),
+			name: 'Public Sans',
+			cssVariable: '--font-public-sans',
+			fallbacks: ['system-ui', 'sans-serif'],
+			options: {
+				variants: [
+					{
+						src: ['@fontsource-variable/public-sans/files/public-sans-latin-wght-normal.woff2'],
+						weight: '100 900',
+						style: 'normal',
+					},
+				],
+			},
+		},
+	],
 
 	// Product images are prebuilt by the product-images integration, so no runtime image service is needed.
 	adapter: cloudflare({ imageService: 'passthrough' }),

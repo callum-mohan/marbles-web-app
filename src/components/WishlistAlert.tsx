@@ -15,12 +15,12 @@ export default function WishlistAlert() {
 	return (
 		<div role="alert" className="pointer-events-none fixed inset-x-0 bottom-4 z-30 flex justify-center px-4">
 			{error && (
-				<p className="pointer-events-auto flex items-center gap-3 rounded-lg bg-stone-900 px-4 py-3 text-sm text-white shadow-lg">
+				<p className="pointer-events-auto flex items-center gap-3 rounded-md bg-cobalt-night px-4 py-3 text-sm text-paper shadow-lg">
 					<span>Your wishlist wasn’t updated. {error}</span>
 					<button
 						type="button"
 						onClick={() => $wishlistError.set(null)}
-						className="font-medium text-stone-300 underline hover:text-white"
+						className="min-h-6 font-semibold text-cobalt-soft underline underline-offset-4 hover:text-white focus-visible:outline-paper"
 					>
 						Dismiss
 					</button>

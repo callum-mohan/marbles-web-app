@@ -23,8 +23,6 @@ const fields: { name: AddressField; label: string; autocomplete: string; maxleng
 	{ name: 'postcode', label: 'Postcode', autocomplete: 'shipping postal-code', maxlength: 10, required: true },
 ];
 
-const inputClass =
-	'mt-1 block h-10 w-full rounded-lg border border-stone-300 bg-white px-3 text-stone-900 shadow-sm focus:border-indigo-600 focus:ring-1 focus:ring-indigo-600 focus:outline-none aria-[invalid=true]:border-red-600';
 ---
 
 <div class="grid gap-5 sm:grid-cols-2">
@@ -33,7 +31,7 @@ const inputClass =
 			const error = errors[field.name]?.[0];
 			return (
 				<div class:list={[field.name === 'postcode' || field.name === 'town' ? 'sm:col-span-1' : 'sm:col-span-2']}>
-					<label for={field.name} class="block text-sm font-medium text-stone-800">
+					<label for={field.name} class="label">
 						{field.label}
 					</label>
 					<input
@@ -46,10 +44,10 @@ const inputClass =
 						required={field.required}
 						aria-invalid={error ? 'true' : undefined}
 						aria-describedby={error ? `${field.name}-error` : undefined}
-						class:list={[inputClass, field.name === 'postcode' && 'uppercase']}
+						class:list={['field', field.name === 'postcode' && 'uppercase']}
 					/>
 					{error && (
-						<p id={`${field.name}-error`} class="mt-1 text-sm text-red-700">
+						<p id={`${field.name}-error`} class="field-error">
 							{error}
 						</p>
 					)}

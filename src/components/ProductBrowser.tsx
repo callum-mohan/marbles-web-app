@@ -100,32 +100,25 @@ export default function ProductBrowser({ products, categories, signedIn, wishlis
 	const isFiltered = filters.query.trim() !== '' || filters.category !== '';
 	const activeCategory = categories.find((c) => c.slug === filters.category);
 
-	const pillClass = (active: boolean) =>
-		`rounded-full border px-4 py-1.5 text-sm transition ${
-			active
-				? 'border-indigo-600 bg-indigo-600 text-white'
-				: 'border-stone-300 bg-white text-stone-700 hover:border-stone-500'
-		}`;
-
 	return (
 		<div className="space-y-6">
 			<div className="flex flex-col gap-3 sm:flex-row sm:items-end">
 				<label className="flex-1">
-					<span className="mb-1 block text-sm font-medium text-stone-700">Search</span>
+					<span className="label">Search</span>
 					<input
 						type="search"
 						value={filters.query}
 						onChange={(e) => update({ query: e.target.value })}
 						placeholder="Try “swirl”, “35mm” or “blue”"
-						className="h-10 w-full rounded-lg border border-stone-300 bg-white px-3 focus:border-indigo-600 focus:ring-1 focus:ring-indigo-600 focus:outline-none"
+						className="field"
 					/>
 				</label>
 				<label>
-					<span className="mb-1 block text-sm font-medium text-stone-700">Sort by</span>
+					<span className="label">Sort by</span>
 					<select
 						value={filters.sort}
 						onChange={(e) => update({ sort: e.target.value as SortKey })}
-						className="h-10 w-full rounded-lg border border-stone-300 bg-white px-3 focus:border-indigo-600 focus:ring-1 focus:ring-indigo-600 focus:outline-none sm:w-56"
+						className="field sm:w-56"
 					>
 						{Object.entries(SORTS).map(([value, label]) => (
 							<option key={value} value={value}>
@@ -142,7 +135,7 @@ export default function ProductBrowser({ products, categories, signedIn, wishlis
 					type="button"
 					aria-pressed={filters.category === ''}
 					onClick={() => update({ category: '' })}
-					className={pillClass(filters.category === '')}
+					className="chip"
 				>
 					All
 				</button>
@@ -152,15 +145,15 @@ export default function ProductBrowser({ products, categories, signedIn, wishlis
 						type="button"
 						aria-pressed={filters.category === c.slug}
 						onClick={() => update({ category: c.slug })}
-						className={pillClass(filters.category === c.slug)}
+						className="chip"
 					>
 						{c.name}
 					</button>
 				))}
 			</div>
 
-			<div className="flex items-baseline justify-between gap-4">
-				<p aria-live="polite" className="text-sm text-stone-600">
+			<div className="flex items-baseline justify-between gap-4 border-b border-rule pb-3">
+				<p aria-live="polite" className="text-sm text-muted">
 					{results.length} {results.length === 1 ? 'product' : 'products'}
 					{activeCategory && ` in ${activeCategory.name}`}
 					{filters.query.trim() && ` matching “${filters.query.trim()}”`}
@@ -169,13 +162,14 @@ export default function ProductBrowser({ products, categories, signedIn, wishlis
 					<button
 						type="button"
 						onClick={() => update({ query: '', category: '' })}
-						className="text-sm font-medium text-indigo-700 hover:underline"
+						className="link inline-flex min-h-6 items-center text-sm"
 					>
 						Clear filters
 					</button>
 				)}
 			</div>
 
+			<h2 className="sr-only">Results</h2>
 			{results.length > 0 ? (
 				<ul className="grid grid-cols-2 gap-4 sm:gap-6 lg:grid-cols-3 xl:grid-cols-4">
 					{results.map((product) => (
@@ -192,9 +186,9 @@ export default function ProductBrowser({ products, categories, signedIn, wishlis
 					))}
 				</ul>
 			) : (
-				<div className="rounded-2xl border border-dashed border-stone-300 bg-white p-12 text-center">
-					<p className="font-medium text-stone-900">No marbles match those filters.</p>
-					<p className="mt-1 text-sm text-stone-600">Try a different search term or category.</p>
+				<div className="empty-state">
+					<p className="font-display text-xl font-semibold text-ink">No marbles here. They must have rolled off.</p>
+					<p className="mt-2 text-muted">Try a different search term or category.</p>
 				</div>
 			)}
 		</div>

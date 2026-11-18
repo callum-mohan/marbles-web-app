@@ -56,38 +56,38 @@ const title = isNew ? 'Add an address' : 'Edit address';
 ---
 
 <Layout title={title}>
-	<nav aria-label="Breadcrumb" class="mb-6 text-sm text-stone-600">
+	<nav aria-label="Breadcrumb" class="breadcrumb mb-8 text-sm text-muted">
 		<ol class="flex flex-wrap items-center gap-2">
-			<li><a href="/account" class="hover:text-indigo-700">Your account</a></li>
+			<li><a href="/account">Your account</a></li>
 			<li aria-hidden="true">/</li>
-			<li><a href="/account/addresses" class="hover:text-indigo-700">Addresses</a></li>
+			<li><a href="/account/addresses">Addresses</a></li>
 			<li aria-hidden="true">/</li>
-			<li aria-current="page" class="font-medium text-stone-900">{isNew ? 'Add' : 'Edit'}</li>
+			<li aria-current="page" class="font-semibold text-ink">{isNew ? 'Add' : 'Edit'}</li>
 		</ol>
 	</nav>
 
-	<h1 class="text-3xl font-bold tracking-tight text-stone-900">{title}</h1>
+	<h1 class="heading-page">{title}</h1>
 
-	<form method="post" class="mt-8 max-w-xl space-y-6 rounded-2xl border border-stone-200 bg-white p-6">
+	<form method="post" class="panel mt-8 max-w-xl space-y-6 p-6 sm:p-8">
 		{
 			formError && (
-				<p role="alert" class="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">
+				<p role="alert" class="notice notice-error">
 					{formError}
 				</p>
 			)
 		}
-		<p class="text-sm text-stone-600">We deliver to UK addresses only.</p>
+		<p class="text-sm text-muted">We deliver to UK addresses only.</p>
 		<AddressFields values={values} errors={fieldErrors} />
 		{
 			existing?.isDefault ? (
-				<p class="text-sm text-stone-600">This is your default address.</p>
+				<p class="text-sm text-muted">This is your default address.</p>
 			) : (
-				<label class="flex items-center gap-2 text-sm text-stone-700">
+				<label class="flex min-h-6 items-center gap-2 text-sm">
 					<input
 						type="checkbox"
 						name="makeDefault"
 						checked={makeDefaultChecked}
-						class="h-4 w-4 rounded border-stone-300 text-indigo-600 focus:ring-indigo-600"
+						class="check"
 					/>
 					Make this my default address
 				</label>
@@ -96,11 +96,11 @@ const title = isNew ? 'Add an address' : 'Edit address';
 		<div class="flex flex-wrap items-center gap-4">
 			<button
 				type="submit"
-				class="h-10 rounded-lg bg-indigo-600 px-6 font-semibold text-white shadow-sm hover:bg-indigo-500 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600"
+				class="btn btn-primary"
 			>
 				{isNew ? 'Save address' : 'Save changes'}
 			</button>
-			<a href="/account/addresses" class="text-sm font-medium text-stone-700 underline hover:text-indigo-700">Cancel</a>
+			<a href="/account/addresses" class="link-quiet min-h-6 text-sm font-semibold">Cancel</a>
 		</div>
 	</form>
 </Layout>

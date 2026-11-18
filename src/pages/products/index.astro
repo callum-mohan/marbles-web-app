@@ -15,8 +15,9 @@ const [{ products, categories }, wishlist] = await Promise.all([
 ---
 
 <Layout title="Shop all marbles" showHeaderSearch={false}>
-	<h1 class="text-3xl font-bold tracking-tight text-stone-900">Shop all marbles</h1>
-	<p class="mt-2 text-stone-600">Search, filter by category and sort the whole collection.</p>
+	<p class="eyebrow">The whole collection</p>
+	<h1 class="heading-page mt-2">Shop all marbles</h1>
+	<p class="mt-3 max-w-2xl text-lg">Search, filter and sort every marble we have, from playground classics to one-off art glass.</p>
 	<div class="mt-8">
 		<ProductBrowser
 			client:load

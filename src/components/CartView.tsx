@@ -35,7 +35,7 @@ export default function CartView({ products }: { products: Product[] }) {
 	);
 
 	if (!loaded && lines.length === 0) {
-		return <p className="text-stone-600">Loading your cart…</p>;
+		return <p className="text-muted">Loading your cart…</p>;
 	}
 
 	const subtotal = lines.reduce((sum, line) => sum + line.total, 0);
@@ -45,13 +45,10 @@ export default function CartView({ products }: { products: Product[] }) {
 
 	if (lines.length === 0) {
 		return (
-			<div className="rounded-2xl border border-dashed border-stone-300 bg-white p-12 text-center">
-				<p className="text-lg font-medium text-stone-900">Your cart is empty.</p>
-				<p className="mt-1 text-stone-600">Time to lose some marbles.</p>
-				<a
-					href="/products"
-					className="mt-6 inline-block rounded-lg bg-indigo-600 px-6 py-2.5 font-semibold text-white hover:bg-indigo-500"
-				>
+			<div className="empty-state">
+				<p className="font-display text-2xl font-semibold text-ink">Your cart is empty.</p>
+				<p className="mt-2 text-muted">Time to lose some marbles.</p>
+				<a href="/products" className="btn btn-primary mt-6">
 					Browse the shop
 				</a>
 			</div>
@@ -62,17 +59,17 @@ export default function CartView({ products }: { products: Product[] }) {
 		<div className="grid gap-8 lg:grid-cols-[1fr_20rem]">
 			<section aria-label="Cart items">
 				{error && (
-					<p role="alert" className="mb-4 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">
+					<p role="alert" className="notice notice-error mb-4">
 						{error}
 					</p>
 				)}
-				<ul className="divide-y divide-stone-200 rounded-2xl border border-stone-200 bg-white">
+				<ul className="panel divide-y divide-rule">
 					{lines.map(({ key, item, product, price, max, total }) => (
 						<li key={key} className="flex gap-4 p-4 sm:gap-6">
 							{/* biome-ignore lint/a11y/useAnchorContent: decorative duplicate of the product name link below. */}
 							<a
 								href={productUrl(product)}
-								className="h-24 w-24 shrink-0 overflow-hidden rounded-xl bg-gradient-to-br from-stone-50 to-stone-200"
+								className="cradle h-24 w-24 shrink-0 rounded-md border border-rule"
 								tabIndex={-1}
 								aria-hidden="true"
 							>
@@ -80,21 +77,24 @@ export default function CartView({ products }: { products: Product[] }) {
 							</a>
 							<div className="flex flex-1 flex-col gap-3 sm:flex-row sm:justify-between">
 								<div>
-									<h2 className="font-semibold text-stone-900">
-										<a href={productUrl(product)} className="hover:underline">
+									<h2 className="font-display text-lg font-semibold">
+										<a
+											href={productUrl(product)}
+											className="underline decoration-transparent underline-offset-4 hover:decoration-current"
+										>
 											{product.name}
 										</a>
 									</h2>
 									{describeSelection(item.selection).length > 0 && (
-										<ul className="mt-1 text-sm text-stone-600">
+										<ul className="mt-1 text-sm text-muted">
 											{describeSelection(item.selection).map((line) => (
 												<li key={line}>{line}</li>
 											))}
 										</ul>
 									)}
-									<p className="mt-1 text-sm text-stone-600">{formatPrice(price)} each</p>
+									<p className="mt-1 text-sm text-muted">{formatPrice(price)} each</p>
 									{item.quantity > max && (
-										<p className="mt-1 text-sm font-medium text-red-700">
+										<p className="mt-1 text-sm font-semibold text-danger">
 											{max === 0
 												? 'Now out of stock. Please remove it.'
 												: `Only ${max} available. Please reduce the quantity.`}
@@ -102,7 +102,7 @@ export default function CartView({ products }: { products: Product[] }) {
 									)}
 								</div>
 								<div className="flex items-center gap-4 sm:flex-col sm:items-end sm:justify-between">
-									<p className="font-semibold text-stone-900 sm:order-first">{formatPrice(total)}</p>
+									<p className="font-semibold text-ink tabular-nums sm:order-first">{formatPrice(total)}</p>
 									<QuantityInput
 										value={item.quantity}
 										onChange={(quantity) => setQuantity(key, quantity)}
@@ -112,7 +112,7 @@ export default function CartView({ products }: { products: Product[] }) {
 									<button
 										type="button"
 										onClick={() => removeFromCart(key)}
-										className="text-sm text-stone-600 underline hover:text-red-700"
+										className="link-quiet link-danger min-h-6 text-sm"
 									>
 										Remove<span className="sr-only"> {product.name}</span>
 									</button>
@@ -121,60 +121,49 @@ export default function CartView({ products }: { products: Product[] }) {
 						</li>
 					))}
 				</ul>
-				<button type="button" onClick={clearCart} className="mt-4 text-sm text-stone-600 underline hover:text-red-700">
+				<button type="button" onClick={clearCart} className="link-quiet link-danger mt-4 min-h-6 text-sm">
 					Clear cart
 				</button>
 			</section>
 
-			<aside
-				aria-label="Order summary"
-				className="h-fit space-y-4 rounded-2xl border border-stone-200 bg-white p-6 lg:sticky lg:top-24"
-			>
-				<h2 className="text-lg font-semibold text-stone-900">Order summary</h2>
+			<aside aria-label="Order summary" className="panel h-fit space-y-4 p-6 lg:sticky lg:top-28">
+				<h2 className="font-display text-xl font-semibold">Order summary</h2>
 				<dl className="space-y-2 text-sm">
 					<div className="flex justify-between">
-						<dt className="text-stone-600">
+						<dt className="text-muted">
 							Subtotal ({itemCount} {itemCount === 1 ? 'item' : 'items'})
 						</dt>
-						<dd className="font-semibold text-stone-900">{formatPrice(subtotal)}</dd>
+						<dd className="font-semibold text-ink tabular-nums">{formatPrice(subtotal)}</dd>
 					</div>
 					<div className="flex justify-between">
-						<dt className="text-stone-600">Delivery</dt>
-						<dd className="text-stone-900">{delivery === 0 ? 'Free' : formatPrice(delivery)}</dd>
+						<dt className="text-muted">Delivery</dt>
+						<dd className="text-ink tabular-nums">{delivery === 0 ? 'Free' : formatPrice(delivery)}</dd>
 					</div>
 					{delivery > 0 && (
-						<p className="text-xs text-stone-500">
+						<p className="text-xs text-muted">
 							Free delivery on orders of {formatPrice(FREE_DELIVERY_THRESHOLD)} or more.
 						</p>
 					)}
-					<div className="flex justify-between border-t border-stone-200 pt-2 text-base font-semibold">
-						<dt className="text-stone-900">Total</dt>
-						<dd className="text-stone-900">{formatPrice(subtotal + delivery)}</dd>
+					<div className="flex justify-between border-t border-rule pt-3 text-base font-semibold">
+						<dt className="text-ink">Total</dt>
+						<dd className="font-display text-xl text-ink tabular-nums">{formatPrice(subtotal + delivery)}</dd>
 					</div>
 				</dl>
 				{hasStockProblem ? (
 					<>
-						<button
-							type="button"
-							disabled
-							aria-describedby="checkout-blocked"
-							className="w-full cursor-not-allowed rounded-lg bg-stone-300 px-6 py-2.5 font-semibold text-stone-600"
-						>
+						<button type="button" disabled aria-describedby="checkout-blocked" className="btn btn-primary w-full">
 							Checkout
 						</button>
-						<p id="checkout-blocked" className="text-sm text-red-700">
+						<p id="checkout-blocked" className="text-sm font-semibold text-danger">
 							Reduce or remove the items marked above to check out.
 						</p>
 					</>
 				) : (
-					<a
-						href="/checkout"
-						className="block w-full rounded-lg bg-indigo-600 px-6 py-2.5 text-center font-semibold text-white hover:bg-indigo-500"
-					>
+					<a href="/checkout" className="btn btn-primary w-full">
 						Checkout
 					</a>
 				)}
-				<a href="/products" className="block text-center text-sm font-medium text-indigo-700 hover:underline">
+				<a href="/products" className="link block text-center text-sm">
 					Continue shopping
 				</a>
 			</aside>

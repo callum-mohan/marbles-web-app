@@ -72,15 +72,16 @@ const canPay = stripe !== null && !hasStockProblem;
 ---
 
 <Layout title="Checkout">
-	<h1 class="text-3xl font-bold tracking-tight text-stone-900">Checkout</h1>
+	<p class="eyebrow">Nearly yours</p>
+	<h1 class="heading-page mt-2">Checkout</h1>
 
 	<div class="mt-8 grid gap-8 lg:grid-cols-[1fr_24rem]">
 		<form id="checkout-form" method="post" class="space-y-6">
 			{
 				formError && (
-					<p role="alert" class="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">
+					<p role="alert" class="notice notice-error">
 						{formError}{' '}
-						<a href="/cart" class="font-medium underline">
+						<a href="/cart" class="font-semibold underline underline-offset-4">
 							Review your cart
 						</a>
 					</p>
@@ -88,9 +89,9 @@ const canPay = stripe !== null && !hasStockProblem;
 			}
 			{
 				hasStockProblem && (
-					<p role="alert" class="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">
+					<p role="alert" class="notice notice-error">
 						Some items in your cart are no longer in stock in the quantity you chose.{' '}
-						<a href="/cart" class="font-medium underline">
+						<a href="/cart" class="font-semibold underline underline-offset-4">
 							Update your cart
 						</a>{' '}
 						to continue.
@@ -99,54 +100,52 @@ const canPay = stripe !== null && !hasStockProblem;
 			}
 			{
 				!stripe && (
-					<p role="alert" class="rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
+					<p role="alert" class="notice notice-warning">
 						Payments aren’t set up on this site yet, so orders can’t be placed.
 					</p>
 				)
 			}
 
-			<section aria-labelledby="address-heading" class="rounded-2xl border border-stone-200 bg-white p-6">
-				<h2 id="address-heading" class="text-lg font-semibold text-stone-900">Delivery address</h2>
-				<p class="mt-1 text-sm text-stone-600">We deliver to UK addresses only. Your confirmation goes to {user.email}.</p>
+			<section aria-labelledby="address-heading" class="panel p-6">
+				<h2 id="address-heading" class="font-display text-xl font-semibold">Delivery address</h2>
+				<p class="mt-1 text-sm text-muted">We deliver to UK addresses only. Your confirmation goes to {user.email}.</p>
 				{
 					savedAddresses.length > 0 ? (
 						<fieldset class="mt-5">
 							<legend class="sr-only">Choose a delivery address</legend>
 							<div class="space-y-3">
 								{savedAddresses.map((address) => (
-									<label class="flex cursor-pointer gap-3 rounded-lg border border-stone-300 p-4 text-sm text-stone-700 has-checked:border-indigo-600 has-checked:ring-1 has-checked:ring-indigo-600">
+									<label class="option items-start p-4 text-sm font-normal">
 										<input
 											type="radio"
 											name="addressId"
 											value={address.id}
 											checked={selectedAddress === String(address.id)}
-											class="mt-0.5 h-4 w-4 border-stone-300 text-indigo-600 focus:ring-indigo-600"
+											class="check mt-0.5"
 										/>
 										<AddressLines address={address} class="flex-1" />
 										{address.isDefault && (
-											<span class="h-fit rounded-full bg-indigo-50 px-2 py-0.5 text-xs font-medium text-indigo-700">
-												Default
-											</span>
+											<span class="badge">Default</span>
 										)}
 									</label>
 								))}
-								<label class="flex cursor-pointer items-center gap-3 rounded-lg border border-stone-300 p-4 text-sm font-medium text-stone-900 has-checked:border-indigo-600 has-checked:ring-1 has-checked:ring-indigo-600">
+								<label class="option p-4 text-sm">
 									<input
 										type="radio"
 										name="addressId"
 										value="new"
 										checked={selectedAddress === 'new'}
-										class="h-4 w-4 border-stone-300 text-indigo-600 focus:ring-indigo-600"
+										class="check"
 									/>
 									Use a new address
 								</label>
 							</div>
 							{fieldErrors.addressId && (
-								<p role="alert" class="mt-2 text-sm text-red-700">
+								<p role="alert" class="field-error">
 									{fieldErrors.addressId[0]}
 								</p>
 							)}
-							<a href="/account/addresses" class="mt-3 inline-block text-sm font-medium text-indigo-700 hover:underline">
+							<a href="/account/addresses" class="link mt-3 inline-block text-sm">
 								Manage your addresses
 							</a>
 						</fieldset>
@@ -162,12 +161,12 @@ const canPay = stripe !== null && !hasStockProblem;
 				>
 					<legend class="sr-only">New address</legend>
 					<AddressFields values={values} errors={fieldErrors} />
-					<label class="mt-5 flex items-center gap-2 text-sm text-stone-700">
+					<label class="mt-5 flex min-h-6 items-center gap-2 text-sm">
 						<input
 							type="checkbox"
 							name="saveAddress"
 							checked={saveChecked}
-							class="h-4 w-4 rounded border-stone-300 text-indigo-600 focus:ring-indigo-600"
+							class="check"
 						/>
 						Save this address to your address book
 					</label>
@@ -178,13 +177,13 @@ const canPay = stripe !== null && !hasStockProblem;
 				<button
 					type="submit"
 					disabled={!canPay}
-					class="h-11 w-full rounded-lg bg-indigo-600 px-6 font-semibold text-white shadow-sm transition hover:bg-indigo-500 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600 disabled:cursor-not-allowed disabled:bg-stone-300 disabled:text-stone-600"
+					class="btn btn-primary min-h-12 w-full text-lg"
 				>
 					Pay {formatPrice(subtotal + delivery)} with Stripe
 				</button>
 				{
 					isTestMode() && (
-						<p class="text-center text-sm text-stone-600">
+						<p class="text-center text-sm text-muted">
 							Stripe is in test mode, so no money is taken. Pay with card number{' '}
 							<span class="font-mono whitespace-nowrap">4242 4242 4242 4242</span>, any future expiry date and any CVC.
 						</p>
@@ -193,49 +192,49 @@ const canPay = stripe !== null && !hasStockProblem;
 			</div>
 		</form>
 
-		<aside aria-labelledby="summary-heading" class="h-fit rounded-2xl border border-stone-200 bg-white p-6 lg:sticky lg:top-24">
-			<h2 id="summary-heading" class="text-lg font-semibold text-stone-900">Order summary</h2>
-			<ul class="mt-4 divide-y divide-stone-200">
+		<aside aria-labelledby="summary-heading" class="panel h-fit p-6 lg:sticky lg:top-28">
+			<h2 id="summary-heading" class="font-display text-xl font-semibold">Order summary</h2>
+			<ul class="mt-4 divide-y divide-rule">
 				{
 					lines.map(({ item, product, price, total }) => (
 						<li class="flex gap-3 py-3">
-							<div class="h-14 w-14 shrink-0 overflow-hidden rounded-lg bg-gradient-to-br from-stone-50 to-stone-200">
+							<div class="cradle h-14 w-14 shrink-0 rounded-md border border-rule">
 								<ProductImage product={product} selection={item.selection} />
 							</div>
 							<div class="flex-1 text-sm">
-								<p class="font-medium text-stone-900">{product.name}</p>
+								<p class="font-semibold text-ink">{product.name}</p>
 								{describeSelection(item.selection).map((line) => (
-									<p class="text-stone-600">{line}</p>
+									<p class="text-muted">{line}</p>
 								))}
-								<p class="text-stone-600">
+								<p class="text-muted">
 									{item.quantity} × {formatPrice(price)}
 								</p>
 							</div>
-							<p class="text-sm font-medium text-stone-900">{formatPrice(total)}</p>
+							<p class="text-sm font-semibold text-ink tabular-nums">{formatPrice(total)}</p>
 						</li>
 					))
 				}
 			</ul>
-			<dl class="mt-4 space-y-2 border-t border-stone-200 pt-4 text-sm">
+			<dl class="mt-4 space-y-2 border-t border-rule pt-4 text-sm">
 				<div class="flex justify-between">
-					<dt class="text-stone-600">Subtotal</dt>
-					<dd class="text-stone-900">{formatPrice(subtotal)}</dd>
+					<dt class="text-muted">Subtotal</dt>
+					<dd class="text-ink tabular-nums">{formatPrice(subtotal)}</dd>
 				</div>
 				<div class="flex justify-between">
-					<dt class="text-stone-600">Delivery</dt>
-					<dd class="text-stone-900">{delivery === 0 ? 'Free' : formatPrice(delivery)}</dd>
+					<dt class="text-muted">Delivery</dt>
+					<dd class="text-ink tabular-nums">{delivery === 0 ? 'Free' : formatPrice(delivery)}</dd>
 				</div>
 				{
 					delivery > 0 && (
-						<p class="text-xs text-stone-500">Free delivery on orders of {formatPrice(FREE_DELIVERY_THRESHOLD)} or more.</p>
+						<p class="text-xs text-muted">Free delivery on orders of {formatPrice(FREE_DELIVERY_THRESHOLD)} or more.</p>
 					)
 				}
-				<div class="flex justify-between border-t border-stone-200 pt-2 text-base font-semibold">
-					<dt class="text-stone-900">Total</dt>
-					<dd class="text-stone-900">{formatPrice(subtotal + delivery)}</dd>
+				<div class="flex justify-between border-t border-rule pt-3 text-base font-semibold">
+					<dt class="text-ink">Total</dt>
+					<dd class="font-display text-xl text-ink tabular-nums">{formatPrice(subtotal + delivery)}</dd>
 				</div>
 			</dl>
-			<a href="/cart" class="mt-4 block text-center text-sm font-medium text-indigo-700 hover:underline">Edit cart</a>
+			<a href="/cart" class="link mt-4 block text-center text-sm">Edit cart</a>
 		</aside>
 	</div>
 </Layout>

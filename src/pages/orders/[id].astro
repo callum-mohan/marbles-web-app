@@ -42,19 +42,19 @@ const address = [order.customerName, order.addressLine1, order.addressLine2, ord
 
 <Layout title={`Order ${reference}`}>
 	<div class="mx-auto max-w-3xl">
-		<p class="text-sm font-medium text-stone-600">Order {reference} · {placedOn}</p>
-		<h1 class="mt-1 text-3xl font-bold tracking-tight text-stone-900">{heading}</h1>
+		<p class="eyebrow">Order {reference} · {placedOn}</p>
+		<h1 class="heading-page mt-2">{heading}</h1>
 
 		{
 			order.status === 'paid' && (
-				<p class="mt-3 text-stone-700">We’ve received your payment and will send your marbles to the address below.</p>
+				<p class="mt-3 text-lg">Consider your marbles found. We’ve received your payment and will send them to the address below.</p>
 			)
 		}
 		{
 			order.status === 'pending' && (
-				<p class="mt-3 text-stone-700">
+				<p class="mt-3 text-lg">
 					Stripe hasn’t confirmed your payment yet. This usually takes a few seconds.{' '}
-					<a href={Astro.url.pathname} class="font-medium text-indigo-700 underline">
+					<a href={Astro.url.pathname} class="link">
 						Refresh this page
 					</a>
 					.
@@ -63,9 +63,9 @@ const address = [order.customerName, order.addressLine1, order.addressLine2, ord
 		}
 		{
 			order.status === 'cancelled' && (
-				<p class="mt-3 text-stone-700">
+				<p class="mt-3 text-lg">
 					Payment wasn’t completed, so nothing was charged and the items went back on sale.{' '}
-					<a href="/cart" class="font-medium text-indigo-700 underline">
+					<a href="/cart" class="link">
 						Return to your cart
 					</a>
 					.
@@ -74,55 +74,50 @@ const address = [order.customerName, order.addressLine1, order.addressLine2, ord
 		}
 
 		<div class="mt-8 grid gap-6 sm:grid-cols-[1fr_16rem]">
-			<section aria-labelledby="items-heading" class="rounded-2xl border border-stone-200 bg-white p-6">
-				<h2 id="items-heading" class="text-lg font-semibold text-stone-900">Items</h2>
-				<ul class="mt-4 divide-y divide-stone-200">
+			<section aria-labelledby="items-heading" class="panel p-6">
+				<h2 id="items-heading" class="font-display text-xl font-semibold">Items</h2>
+				<ul class="mt-4 divide-y divide-rule">
 					{
 						order.items.map((item) => (
 							<li class="flex justify-between gap-4 py-3 text-sm">
 								<div>
-									<p class="font-medium text-stone-900">{item.productName}</p>
+									<p class="font-semibold text-ink">{item.productName}</p>
 									{describeSelection(item.selection).map((line) => (
-										<p class="text-stone-600">{line}</p>
+										<p class="text-muted">{line}</p>
 									))}
-									<p class="text-stone-600">
+									<p class="text-muted">
 										{item.quantity} × {formatPrice(item.unitPrice)}
 									</p>
 								</div>
-								<p class="font-medium text-stone-900">{formatPrice(item.unitPrice * item.quantity)}</p>
+								<p class="font-semibold text-ink tabular-nums">{formatPrice(item.unitPrice * item.quantity)}</p>
 							</li>
 						))
 					}
 				</ul>
-				<dl class="mt-4 space-y-2 border-t border-stone-200 pt-4 text-sm">
+				<dl class="mt-4 space-y-2 border-t border-rule pt-4 text-sm">
 					<div class="flex justify-between">
-						<dt class="text-stone-600">Subtotal</dt>
-						<dd class="text-stone-900">{formatPrice(order.subtotal)}</dd>
+						<dt class="text-muted">Subtotal</dt>
+						<dd class="text-ink tabular-nums">{formatPrice(order.subtotal)}</dd>
 					</div>
 					<div class="flex justify-between">
-						<dt class="text-stone-600">Delivery</dt>
-						<dd class="text-stone-900">{order.delivery === 0 ? 'Free' : formatPrice(order.delivery)}</dd>
+						<dt class="text-muted">Delivery</dt>
+						<dd class="text-ink tabular-nums">{order.delivery === 0 ? 'Free' : formatPrice(order.delivery)}</dd>
 					</div>
-					<div class="flex justify-between border-t border-stone-200 pt-2 text-base font-semibold">
-						<dt class="text-stone-900">Total</dt>
-						<dd class="text-stone-900">{formatPrice(order.total)}</dd>
+					<div class="flex justify-between border-t border-rule pt-3 text-base font-semibold">
+						<dt class="text-ink">Total</dt>
+						<dd class="font-display text-xl text-ink tabular-nums">{formatPrice(order.total)}</dd>
 					</div>
 				</dl>
 			</section>
 
-			<section aria-labelledby="address-heading" class="h-fit rounded-2xl border border-stone-200 bg-white p-6">
-				<h2 id="address-heading" class="text-lg font-semibold text-stone-900">Delivering to</h2>
-				<address class="mt-3 text-sm leading-relaxed text-stone-700 not-italic">
+			<section aria-labelledby="address-heading" class="panel h-fit p-6">
+				<h2 id="address-heading" class="font-display text-xl font-semibold">Delivering to</h2>
+				<address class="mt-3 text-sm leading-relaxed not-italic">
 					{address.map((line) => <span class="block">{line}</span>)}
 				</address>
 			</section>
 		</div>
 
-		<a
-			href="/products"
-			class="mt-8 inline-block rounded-lg bg-indigo-600 px-6 py-2.5 font-semibold text-white hover:bg-indigo-500"
-		>
-			Continue shopping
-		</a>
+		<a href="/products" class="btn btn-primary mt-8">Continue shopping</a>
 	</div>
 </Layout>
