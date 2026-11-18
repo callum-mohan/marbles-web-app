@@ -1,0 +1,49 @@
+---
+import { orderReference } from '../lib/checkout';
+import type { OrderStatus, OrderSummary } from '../lib/db/orders';
+import { formatPrice } from '../lib/product';
+
+/** Orders as a list of rows, each linking to its order page. */
+interface Props {
+	orders: OrderSummary[];
+	class?: string;
+}
+
+const { orders, class: className } = Astro.props;
+
+const STATUS: Record<OrderStatus, { label: string; class: string }> = {
+	pending: { label: 'Awaiting payment', class: 'badge-brass' },
+	paid: { label: 'Paid', class: '' },
+	fulfilled: { label: 'Sent', class: 'badge-cobalt' },
+	cancelled: { label: 'Cancelled', class: 'badge-quiet' },
+};
+const date = new Intl.DateTimeFormat('en-GB', { dateStyle: 'medium' });
+---
+
+<ul class:list={['panel divide-y divide-rule overflow-hidden', className]}>
+	{
+		orders.map((order) => (
+			<li>
+				<a
+					href={`/orders/${order.id}`}
+					class="group flex flex-wrap items-center gap-x-4 gap-y-2 p-4 hover:bg-white sm:px-5"
+				>
+					<div class="min-w-0 flex-1 basis-40">
+						<p class="font-semibold text-ink group-hover:text-cobalt-deep group-hover:underline">
+							Order {orderReference(order.id)}
+						</p>
+						<p class="text-sm text-muted">
+							<time datetime={order.createdAt.toISOString()}>{date.format(order.createdAt)}</time> ·{' '}
+							{order.itemCount} {order.itemCount === 1 ? 'item' : 'items'}
+						</p>
+					</div>
+					<span class:list={['badge', STATUS[order.status].class]}>{STATUS[order.status].label}</span>
+					<span class="w-20 text-right font-semibold text-ink tabular-nums">{formatPrice(order.total)}</span>
+					<span aria-hidden="true" class="text-muted">
+						→
+					</span>
+				</a>
+			</li>
+		))
+	}
+</ul>

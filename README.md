@@ -51,8 +51,9 @@ Git runs the hooks with the Node.js on your `PATH`, so run `nvm use` first (Astr
 - **Cart** (`/cart`): change quantities, remove items, subtotal. Stored in the database against the customer's account, so it follows them across devices. Shows the delivery charge (£3.95, free from £40) and total. Requires sign-in.
 - **Checkout** (`/checkout`): pick a saved delivery address (the default is preselected) or enter a new UK address (optionally saved to the address book), order summary, then payment on a [Stripe Checkout](https://docs.stripe.com/payments/checkout) page in test mode. Requires sign-in.
 - **Order confirmation** (`/orders/[id]`): items, totals, delivery address and payment status. Only visible to the customer who placed the order.
+- **Order history** (`/account/orders`): every order the customer has placed, newest first, with its date, status, item count and total, each linking to its order page. Requires sign-in.
 - **Address book** (`/account/addresses`): add, edit and delete up to 10 delivery addresses, and choose the default. Requires sign-in.
-- **Accounts**: register (`/register`), sign in (`/login`) and an account page (`/account`) with sign-out and links to the address book and wishlist. Email and password only, with no email verification. Guests can browse, but "Add to cart" asks them to sign in first and brings them back afterwards (`?redirectTo=`).
+- **Accounts**: register (`/register`), sign in (`/login`) and an account page (`/account`) showing the customer's details, counts of their orders, saved addresses and wishlist, their five most recent orders, and sign-out. Email and password only, with no email verification. Guests can browse, but "Add to cart" asks them to sign in first and brings them back afterwards (`?redirectTo=`).
 
 Only the interactive parts (cart count, product browser, purchase panel, cart, wishlist hearts and wishlist page) are hydrated as React islands, sharing cart and wishlist state via [nanostores](https://github.com/nanostores/nanostores). Reviews and the address book are plain HTML forms that post to Astro Actions through their own page, so they work without JavaScript.
 
@@ -217,7 +218,7 @@ src/
 │   │   ├── addresses.ts  # Address book (saved delivery addresses and the default)
 │   │   ├── catalog.ts    # Catalogue queries, including rating summaries
 │   │   ├── cart.ts       # Cart queries + stock checks
-│   │   ├── orders.ts     # Placing, paying and cancelling orders
+│   │   ├── orders.ts     # Placing, paying, cancelling and listing orders
 │   │   ├── reviews.ts    # Product reviews and the verified-purchase check
 │   │   └── wishlist.ts   # Wishlist queries
 │   ├── product.ts        # Shared types, pricing, stock and formatting helpers

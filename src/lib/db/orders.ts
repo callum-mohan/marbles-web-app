@@ -249,6 +249,41 @@ export function getPendingOrders(db: Db, userId: string): Promise<PendingOrder[]
 		.orderBy(desc(orders.createdAt));
 }
 
+export type OrderStatus = (typeof orders.$inferSelect)['status'];
+
+export interface OrderSummary {
+	id: string;
+	status: OrderStatus;
+	createdAt: Date;
+	/** Integer pence. */
+	total: number;
+	/** Packs ordered across all lines. */
+	itemCount: number;
+}
+
+/** The customer's orders, newest first, optionally only the latest `limit`. */
+export function getOrderSummaries(db: Db, userId: string, limit?: number): Promise<OrderSummary[]> {
+	const query = db
+		.select({
+			id: orders.id,
+			status: orders.status,
+			createdAt: orders.createdAt,
+			total: orders.total,
+			itemCount: sql<number>`coalesce(sum(${orderItems.quantity}), 0)::int`,
+		})
+		.from(orders)
+		.leftJoin(orderItems, eq(orderItems.orderId, orders.id))
+		.where(eq(orders.userId, userId))
+		.groupBy(orders.id)
+		.orderBy(desc(orders.createdAt), desc(orders.id))
+		.$dynamic();
+	return limit === undefined ? query : query.limit(limit);
+}
+
+export function countOrders(db: Db, userId: string): Promise<number> {
+	return db.$count(orders, eq(orders.userId, userId));
+}
+
 export type Order = typeof orders.$inferSelect & { items: (typeof orderItems.$inferSelect)[] };
 
 /** The order if it belongs to the user, with its items. */
