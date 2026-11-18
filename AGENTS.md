@@ -42,3 +42,11 @@ Managed Better Auth (Neon Auth) via `@neon/auth/server`; see the "Architecture" 
 - Call auth only from the server through `Astro.locals.auth` / `Astro.locals.user` (set in `src/middleware.ts`). Don't add a browser auth client.
 - Pages render on demand (`export const prerender = false`) so the header shows the signed-in user in the first response. Don't prerender pages that use `Layout.astro`; `Astro.locals.user` is always null there.
 - Add pages that need a signed-in user to `PROTECTED_PATHS` in `src/middleware.ts`. Validate any redirect target with `safeRedirect()`.
+
+## Checkout and orders
+
+Stripe Checkout (test mode) via `src/lib/stripe.ts`; see "Orders" and "Payments with Stripe" in README.md.
+
+- Compute prices on the server from the catalogue, never from the browser.
+- Change order status only through `src/lib/db/orders.ts`. Each change only applies to a `pending` order and is safe to repeat, because Stripe webhooks and the confirmation page can both settle the same order.
+- Placing an order reserves stock and cancelling releases it. The `product_variants_stock_nonnegative` check constraint is what prevents overselling, so keep stock changes inside the same SQL statement as the order change.

@@ -15,6 +15,13 @@
       "when": 1794916048307,
       "tag": "0001_link_carts_to_users",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1794925700513,
+      "tag": "0002_checkout_and_orders",
+      "breakpoints": true
     }
   ]
 }

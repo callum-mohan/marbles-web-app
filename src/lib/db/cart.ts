@@ -197,7 +197,7 @@ function stockMessage(maxPacks: number): string {
 
 /**
  * Writes a cart line and returns the updated cart.
- * Stock is checked but not reserved; a future checkout must re-check it when placing the order.
+ * Stock is checked but not reserved; placing an order (see orders.ts) re-checks and reserves it.
  */
 async function writeLine(db: Db, cartId: string, line: ResolvedLine, quantity: number): Promise<CartItem[]> {
 	const lineMatch = and(
