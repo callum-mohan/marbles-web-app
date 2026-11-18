@@ -1,0 +1,26 @@
+---
+import WishlistAlert from '../components/WishlistAlert';
+import WishlistView from '../components/WishlistView';
+import Layout from '../layouts/Layout.astro';
+import { loginUrl } from '../lib/auth/redirect';
+import { getDb } from '../lib/db/client';
+import { getWishlist } from '../lib/db/wishlist';
+
+export const prerender = false;
+
+const user = Astro.locals.user;
+if (!user) return Astro.redirect(loginUrl(Astro.url.pathname));
+
+const [ids, { products }] = await Promise.all([getWishlist(getDb(), user.id), Astro.locals.catalog()]);
+const productsById = new Map(products.map((p) => [p.id, p]));
+const saved = ids.flatMap((id) => productsById.get(id) ?? []);
+---
+
+<Layout title="Your wishlist">
+	<h1 class="text-3xl font-bold tracking-tight text-stone-900">Your wishlist</h1>
+	<p class="mt-2 text-stone-600">Marbles you’ve saved for later.</p>
+	<div class="mt-8">
+		<WishlistView client:load products={saved} />
+	</div>
+	<WishlistAlert client:idle />
+</Layout>

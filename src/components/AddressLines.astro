@@ -1,0 +1,16 @@
+---
+import type { DeliveryAddress } from '../lib/db/orders';
+
+/** An address as a stack of lines, recipient first. */
+interface Props {
+	address: DeliveryAddress;
+	class?: string;
+}
+
+const { address, class: className } = Astro.props;
+const lines = [address.name, address.addressLine1, address.addressLine2, address.town, address.postcode].filter(Boolean);
+---
+
+<address class:list={['not-italic', className]}>
+	{lines.map((line, i) => <span class:list={['block', i === 0 && 'font-medium text-stone-900']}>{line}</span>)}
+</address>

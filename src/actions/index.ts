@@ -3,6 +3,15 @@ import { z } from 'astro/zod';
 import { authErrorMessage } from '../lib/auth/server';
 import { normalisePostcode } from '../lib/checkout';
 import {
+	AddressError,
+	createAddress,
+	deleteAddress,
+	getAddress,
+	setDefaultAddress,
+	touchAddress,
+	updateAddress,
+} from '../lib/db/addresses';
+import {
 	addItem,
 	CartError,
 	clearCart,
@@ -12,20 +21,17 @@ import {
 	setItemQuantity,
 } from '../lib/db/cart';
 import { getDb } from '../lib/db/client';
-import {
-	attachCheckoutSession,
-	CheckoutError,
-	cancelOrder,
-	type DeliveryAddress,
-	placeOrder,
-	saveAddress,
-} from '../lib/db/orders';
+import { attachCheckoutSession, CheckoutError, cancelOrder, type DeliveryAddress, placeOrder } from '../lib/db/orders';
+import { deleteReview, ReviewError, saveReview } from '../lib/db/reviews';
+import { addToWishlist, getWishlist, removeFromWishlist, WishlistError } from '../lib/db/wishlist';
 import { type CartItem, MAX_QUANTITY } from '../lib/product';
+import { MAX_REVIEW_BODY, MAX_REVIEW_TITLE, reviewAuthorName } from '../lib/reviews';
 import { createCheckoutSession, getStripe, settlePendingOrders } from '../lib/stripe';
 
+const productId = z.string().min(1).max(100);
 const label = z.string().min(1).max(100);
 const line = z.object({
-	productId: z.string().min(1).max(100),
+	productId,
 	selection: z.strictObject({
 		size: label.optional(),
 		colour: label.optional(),
@@ -61,6 +67,49 @@ const email = z.string().trim().toLowerCase().pipe(z.email('Enter a valid email 
 
 /** Astro passes an empty form field as null, so the type error needs the same message as an empty string. */
 const requiredText = (message: string, max: number) => z.string({ error: message }).trim().min(1, message).max(max);
+
+/** Text that may be left empty; an empty or blank value becomes null. */
+const optionalText = (max: number, message?: string) =>
+	z
+		.string()
+		.trim()
+		.max(max, message)
+		// Astro passes an empty field as null here, because the transform hides the optional from its form parser.
+		.nullish()
+		.transform((value) => value || null);
+
+const addressFields = {
+	name: requiredText('Enter the recipient’s name.', 100),
+	addressLine1: requiredText('Enter the first line of the address.', 100),
+	addressLine2: optionalText(100),
+	town: requiredText('Enter a town or city.', 60),
+	postcode: z
+		.string({ error: 'Enter a valid UK postcode.' })
+		.max(20)
+		.transform((value) => normalisePostcode(value) ?? '')
+		.pipe(z.string().min(1, 'Enter a valid UK postcode.')),
+};
+const deliveryAddress = z.object(addressFields);
+
+const addressId = z.number({ error: 'Choose an address.' }).int().positive();
+
+function addressActionError(error: unknown): never {
+	if (error instanceof AddressError) {
+		const code = { 'not-found': 'NOT_FOUND', limit: 'CONFLICT', retry: 'CONFLICT' } as const;
+		throw new ActionError({ code: code[error.reason], message: error.message });
+	}
+	throw error;
+}
+
+/** Runs a change to the signed-in user's address book, turning its errors into action errors. */
+async function withAddresses<T>(context: ActionAPIContext, change: (userId: string) => Promise<T>): Promise<T> {
+	const user = requireUser(context, 'Please sign in to manage your addresses.');
+	try {
+		return await change(user.id);
+	} catch (error) {
+		addressActionError(error);
+	}
+}
 
 export const server = {
 	auth: {
@@ -139,18 +188,26 @@ export const server = {
 		 */
 		start: defineAction({
 			accept: 'form',
-			input: z.object({
-				name: requiredText('Enter the recipient’s name.', 100),
-				addressLine1: requiredText('Enter the first line of the address.', 100),
-				addressLine2: z.string().trim().max(100).optional(),
-				town: requiredText('Enter a town or city.', 60),
-				postcode: z
-					.string({ error: 'Enter a valid UK postcode.' })
-					.max(20)
-					.transform((value) => normalisePostcode(value) ?? '')
-					.pipe(z.string().min(1, 'Enter a valid UK postcode.')),
-				saveAddress: z.boolean(),
-			}),
+			input: z
+				.object({
+					/** A saved address id, or "new" to use the address fields below. */
+					addressId: z.union([z.literal('new'), z.coerce.number().int().positive()], {
+						error: 'Choose a delivery address.',
+					}),
+					name: z.string().max(200).optional(),
+					addressLine1: z.string().max(200).optional(),
+					addressLine2: z.string().max(200).optional(),
+					town: z.string().max(200).optional(),
+					postcode: z.string().max(200).optional(),
+					saveAddress: z.boolean(),
+				})
+				.superRefine((input, ctx) => {
+					// The address fields are only used (and required) for a new address.
+					if (input.addressId !== 'new') return;
+					for (const issue of deliveryAddress.safeParse(input).error?.issues ?? []) {
+						ctx.addIssue({ code: 'custom', message: issue.message, path: issue.path });
+					}
+				}),
 			handler: async (input, context) => {
 				const user = requireUser(context, 'Please sign in to check out.');
 				const stripe = getStripe();
@@ -158,17 +215,31 @@ export const server = {
 					throw new ActionError({ code: 'SERVICE_UNAVAILABLE', message: 'Payments aren’t set up on this site yet.' });
 				}
 				const db = getDb();
-				const address: DeliveryAddress = {
-					name: input.name,
-					addressLine1: input.addressLine1,
-					addressLine2: input.addressLine2 || null,
-					town: input.town,
-					postcode: input.postcode,
-				};
+				let address: DeliveryAddress;
+				if (input.addressId === 'new') {
+					address = deliveryAddress.parse(input);
+				} else {
+					const saved = await getAddress(db, user.id, input.addressId);
+					if (!saved) {
+						throw new ActionError({
+							code: 'NOT_FOUND',
+							message: 'That address no longer exists. Please choose another.',
+						});
+					}
+					const { id: _id, isDefault: _isDefault, ...rest } = saved;
+					address = rest;
+				}
 
 				// Release stock held by earlier unpaid attempts first, so it's available to this order.
 				await settlePendingOrders(stripe, db, user.id);
-				await saveAddress(db, user.id, input.saveAddress ? address : null);
+				if (input.addressId !== 'new') {
+					await touchAddress(db, user.id, input.addressId);
+				} else if (input.saveAddress) {
+					// A full address book shouldn't stop the order; the address just isn't remembered.
+					await createAddress(db, user.id, address).catch((error) => {
+						if (!(error instanceof AddressError)) throw error;
+					});
+				}
 
 				let order: Awaited<ReturnType<typeof placeOrder>>;
 				try {
@@ -203,6 +274,98 @@ export const server = {
 				}
 				return { url: session.url };
 			},
+		}),
+	},
+
+	wishlist: {
+		/** Product ids on the signed-in user's wishlist. Guests have none. */
+		get: defineAction({
+			handler: async (_input, { locals }) => (locals.user ? getWishlist(getDb(), locals.user.id) : []),
+		}),
+
+		add: defineAction({
+			input: z.object({ productId }),
+			handler: async (input, context) => {
+				const user = requireUser(context, 'Please sign in to save products to your wishlist.');
+				try {
+					return await addToWishlist(getDb(), user.id, input.productId);
+				} catch (error) {
+					if (error instanceof WishlistError) throw new ActionError({ code: 'NOT_FOUND', message: error.message });
+					throw error;
+				}
+			},
+		}),
+
+		remove: defineAction({
+			input: z.object({ productId }),
+			handler: (input, context) =>
+				removeFromWishlist(getDb(), requireUser(context, 'Please sign in to use your wishlist.').id, input.productId),
+		}),
+	},
+
+	reviews: {
+		/** Creates or replaces the signed-in customer's review. Submitted as a plain HTML form from the product page. */
+		save: defineAction({
+			accept: 'form',
+			input: z.object({
+				productId,
+				rating: z.number({ error: 'Choose a star rating.' }).int().min(1, 'Choose a star rating.').max(5),
+				title: optionalText(MAX_REVIEW_TITLE, `Keep the title to ${MAX_REVIEW_TITLE} characters or fewer.`),
+				body: optionalText(MAX_REVIEW_BODY, `Keep your review to ${MAX_REVIEW_BODY} characters or fewer.`),
+			}),
+			handler: async (input, context) => {
+				const user = requireUser(context, 'Please sign in to review products.');
+				try {
+					await saveReview(getDb(), { ...input, userId: user.id, authorName: reviewAuthorName(user.name) });
+				} catch (error) {
+					if (error instanceof ReviewError) {
+						throw new ActionError({
+							code: error.reason === 'not-bought' ? 'FORBIDDEN' : 'NOT_FOUND',
+							message: error.message,
+						});
+					}
+					throw error;
+				}
+			},
+		}),
+
+		delete: defineAction({
+			accept: 'form',
+			input: z.object({ productId }),
+			handler: async (input, context) => {
+				const user = requireUser(context, 'Please sign in to manage your reviews.');
+				await deleteReview(getDb(), user.id, input.productId);
+			},
+		}),
+	},
+
+	addresses: {
+		create: defineAction({
+			accept: 'form',
+			input: z.object({ ...addressFields, makeDefault: z.boolean() }),
+			handler: ({ makeDefault, ...address }, context) =>
+				withAddresses(context, async (userId) => {
+					await createAddress(getDb(), userId, address, { makeDefault });
+				}),
+		}),
+
+		update: defineAction({
+			accept: 'form',
+			input: z.object({ id: addressId, ...addressFields, makeDefault: z.boolean() }),
+			handler: ({ id, makeDefault, ...address }, context) =>
+				withAddresses(context, (userId) => updateAddress(getDb(), userId, id, address, { makeDefault })),
+		}),
+
+		setDefault: defineAction({
+			accept: 'form',
+			input: z.object({ id: addressId }),
+			handler: ({ id }, context) => withAddresses(context, (userId) => setDefaultAddress(getDb(), userId, id)),
+		}),
+
+		delete: defineAction({
+			accept: 'form',
+			input: z.object({ id: addressId }),
+			handler: ({ id }, context) => withAddresses(context, (userId) => deleteAddress(getDb(), userId, id)),
 		}),
 	},
 };

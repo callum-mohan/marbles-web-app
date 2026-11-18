@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { type Category, OPTION_KEYS, type Product, priceRange } from '../lib/product';
 import ProductCard from './ProductCard';
+import WishlistButton from './WishlistButton';
 
 const SORTS = {
 	featured: 'Featured',
@@ -49,9 +50,12 @@ function searchText(product: Product): string {
 interface Props {
 	products: Product[];
 	categories: Category[];
+	signedIn: boolean;
+	/** Ids of products on the signed-in customer's wishlist when the page was rendered. */
+	wishlist: string[];
 }
 
-export default function ProductBrowser({ products, categories }: Props) {
+export default function ProductBrowser({ products, categories, signedIn, wishlist }: Props) {
 	const [filters, setFilters] = useState<Filters>(DEFAULT_FILTERS);
 	const [ready, setReady] = useState(false);
 
@@ -176,7 +180,14 @@ export default function ProductBrowser({ products, categories }: Props) {
 				<ul className="grid grid-cols-2 gap-4 sm:gap-6 lg:grid-cols-3 xl:grid-cols-4">
 					{results.map((product) => (
 						<li key={product.id} className="flex">
-							<ProductCard product={product} />
+							<ProductCard product={product}>
+								<WishlistButton
+									productId={product.id}
+									productName={product.name}
+									initiallySaved={wishlist.includes(product.id)}
+									signedIn={signedIn}
+								/>
+							</ProductCard>
 						</li>
 					))}
 				</ul>

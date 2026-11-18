@@ -27,6 +27,18 @@ const memberSince = new Intl.DateTimeFormat('en-GB', { dateStyle: 'long' }).form
 				<dd class="font-medium text-stone-900">{memberSince}</dd>
 			</div>
 		</dl>
+		<ul class="mt-6 divide-y divide-stone-200 border-t border-stone-200 text-sm">
+			<li>
+				<a href="/account/addresses" class="flex justify-between gap-4 py-3 font-medium text-stone-900 hover:text-indigo-700">
+					Your addresses <span aria-hidden="true">→</span>
+				</a>
+			</li>
+			<li>
+				<a href="/wishlist" class="flex justify-between gap-4 py-3 font-medium text-stone-900 hover:text-indigo-700">
+					Your wishlist <span aria-hidden="true">→</span>
+				</a>
+			</li>
+		</ul>
 		<div class="mt-6 flex flex-wrap items-center gap-4">
 			<a href="/cart" class="rounded-lg bg-indigo-600 px-6 py-2.5 font-semibold text-white hover:bg-indigo-500">View your cart</a>
 			<form method="post" action="/logout">

@@ -1,0 +1,60 @@
+---
+/** UK address inputs shared by checkout and the address book. Field names match the address actions' input. */
+export type AddressField = 'name' | 'addressLine1' | 'addressLine2' | 'town' | 'postcode';
+
+interface Props {
+	values: Record<AddressField, string>;
+	errors: Partial<Record<string, string[]>>;
+}
+
+const { values, errors } = Astro.props;
+
+const fields: { name: AddressField; label: string; autocomplete: string; maxlength: number; required: boolean }[] = [
+	{ name: 'name', label: 'Full name', autocomplete: 'shipping name', maxlength: 100, required: true },
+	{ name: 'addressLine1', label: 'Address line 1', autocomplete: 'shipping address-line1', maxlength: 100, required: true },
+	{
+		name: 'addressLine2',
+		label: 'Address line 2 (optional)',
+		autocomplete: 'shipping address-line2',
+		maxlength: 100,
+		required: false,
+	},
+	{ name: 'town', label: 'Town or city', autocomplete: 'shipping address-level2', maxlength: 60, required: true },
+	{ name: 'postcode', label: 'Postcode', autocomplete: 'shipping postal-code', maxlength: 10, required: true },
+];
+
+const inputClass =
+	'mt-1 block h-10 w-full rounded-lg border border-stone-300 bg-white px-3 text-stone-900 shadow-sm focus:border-indigo-600 focus:ring-1 focus:ring-indigo-600 focus:outline-none aria-[invalid=true]:border-red-600';
+---
+
+<div class="grid gap-5 sm:grid-cols-2">
+	{
+		fields.map((field) => {
+			const error = errors[field.name]?.[0];
+			return (
+				<div class:list={[field.name === 'postcode' || field.name === 'town' ? 'sm:col-span-1' : 'sm:col-span-2']}>
+					<label for={field.name} class="block text-sm font-medium text-stone-800">
+						{field.label}
+					</label>
+					<input
+						id={field.name}
+						name={field.name}
+						type="text"
+						value={values[field.name]}
+						autocomplete={field.autocomplete}
+						maxlength={field.maxlength}
+						required={field.required}
+						aria-invalid={error ? 'true' : undefined}
+						aria-describedby={error ? `${field.name}-error` : undefined}
+						class:list={[inputClass, field.name === 'postcode' && 'uppercase']}
+					/>
+					{error && (
+						<p id={`${field.name}-error`} class="mt-1 text-sm text-red-700">
+							{error}
+						</p>
+					)}
+				</div>
+			);
+		})
+	}
+</div>

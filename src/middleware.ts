@@ -7,7 +7,7 @@ import { type Catalog, loadCatalog } from './lib/db/catalog';
 import { getDb } from './lib/db/client';
 
 /** Pages that need a signed-in user. Guests are sent to /login and brought back afterwards. */
-const PROTECTED_PATHS = ['/account', '/cart', '/checkout', '/orders'];
+const PROTECTED_PATHS = ['/account', '/cart', '/checkout', '/orders', '/wishlist'];
 
 const isProtected = (pathname: string) =>
 	PROTECTED_PATHS.some((path) => pathname === path || pathname.startsWith(`${path}/`));

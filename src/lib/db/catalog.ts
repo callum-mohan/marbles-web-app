@@ -1,4 +1,4 @@
-import { asc } from 'drizzle-orm';
+import { asc, avg, count } from 'drizzle-orm';
 import type { Category, Product, ProductOptions, Variant } from '../product';
 import { getDb } from './client';
 import {
@@ -6,6 +6,7 @@ import {
 	productColours,
 	productFinishes,
 	productPackSizes,
+	productReviews,
 	productSizes,
 	products,
 	productVariants,
@@ -30,15 +31,20 @@ function groupBy<T extends { productId: string }>(rows: T[]): Map<string, T[]> {
 /** Loads the whole catalogue (small) in one round trip. */
 export async function loadCatalog(): Promise<Catalog> {
 	const db = getDb();
-	const [categoryRows, productRows, sizeRows, colourRows, packRows, finishRows, variantRows] = await db.batch([
-		db.select().from(categories).orderBy(asc(categories.position), asc(categories.name)),
-		db.select().from(products).orderBy(asc(products.position), asc(products.name)),
-		db.select().from(productSizes).orderBy(asc(productSizes.position), asc(productSizes.id)),
-		db.select().from(productColours).orderBy(asc(productColours.position), asc(productColours.id)),
-		db.select().from(productPackSizes).orderBy(asc(productPackSizes.position), asc(productPackSizes.id)),
-		db.select().from(productFinishes).orderBy(asc(productFinishes.position), asc(productFinishes.id)),
-		db.select().from(productVariants),
-	]);
+	const [categoryRows, productRows, sizeRows, colourRows, packRows, finishRows, variantRows, ratingRows] =
+		await db.batch([
+			db.select().from(categories).orderBy(asc(categories.position), asc(categories.name)),
+			db.select().from(products).orderBy(asc(products.position), asc(products.name)),
+			db.select().from(productSizes).orderBy(asc(productSizes.position), asc(productSizes.id)),
+			db.select().from(productColours).orderBy(asc(productColours.position), asc(productColours.id)),
+			db.select().from(productPackSizes).orderBy(asc(productPackSizes.position), asc(productPackSizes.id)),
+			db.select().from(productFinishes).orderBy(asc(productFinishes.position), asc(productFinishes.id)),
+			db.select().from(productVariants),
+			db
+				.select({ productId: productReviews.productId, average: avg(productReviews.rating), count: count() })
+				.from(productReviews)
+				.groupBy(productReviews.productId),
+		]);
 
 	const sizes = groupBy(sizeRows);
 	const colours = groupBy(colourRows);
@@ -50,6 +56,7 @@ export async function loadCatalog(): Promise<Catalog> {
 	const colourLabels = labelById(colourRows);
 	const finishLabels = labelById(finishRows);
 	const categoryNames = new Map(categoryRows.map((c) => [c.slug, c.name]));
+	const ratings = new Map(ratingRows.map((r) => [r.productId, { average: Number(r.average), count: r.count }]));
 
 	return {
 		categories: categoryRows.map(({ slug, name, description }) => ({ slug, name, description })),
@@ -75,6 +82,7 @@ export async function loadCatalog(): Promise<Catalog> {
 				accent: row.accent,
 				featured: row.featured,
 				imageSrc: imageUrl(row.image),
+				rating: ratings.get(row.id) ?? null,
 				options,
 				variants: (variants.get(row.id) ?? []).map((v): Variant => {
 					const variant: Variant = { stock: v.stock };

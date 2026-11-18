@@ -1,0 +1,106 @@
+---
+import { actions, isInputError } from 'astro:actions';
+import AddressFields, { type AddressField } from '../../../components/AddressFields.astro';
+import Layout from '../../../layouts/Layout.astro';
+import { loginUrl } from '../../../lib/auth/redirect';
+import { getAddress, getAddresses, MAX_ADDRESSES } from '../../../lib/db/addresses';
+import { getDb } from '../../../lib/db/client';
+
+export const prerender = false;
+
+const user = Astro.locals.user;
+if (!user) return Astro.redirect(loginUrl(Astro.url.pathname));
+
+// /account/addresses/new adds an address; /account/addresses/<id> edits one.
+const param = Astro.params.id ?? '';
+const isNew = param === 'new';
+const id = isNew ? null : Number(param);
+if (id !== null && !(Number.isSafeInteger(id) && id > 0)) return new Response(null, { status: 404 });
+
+const db = getDb();
+const existing = id === null ? null : await getAddress(db, user.id, id);
+if (id !== null && !existing) return new Response(null, { status: 404 });
+
+const submitted = Astro.request.method === 'POST' ? await Astro.request.formData() : null;
+if (submitted && id !== null) submitted.set('id', String(id));
+const result = submitted
+	? await Astro.callAction(isNew ? actions.addresses.create : actions.addresses.update, submitted)
+	: undefined;
+if (result && !result.error) return Astro.redirect(`/account/addresses?done=${isNew ? 'added' : 'updated'}`, 303);
+
+const savedCount = isNew && !submitted ? (await getAddresses(db, user.id)).length : 0;
+if (isNew && savedCount >= MAX_ADDRESSES) return Astro.redirect('/account/addresses');
+
+const field = (name: AddressField) => String(submitted?.get(name) ?? '');
+const values: Record<AddressField, string> = submitted
+	? {
+			name: field('name'),
+			addressLine1: field('addressLine1'),
+			addressLine2: field('addressLine2'),
+			town: field('town'),
+			postcode: field('postcode'),
+		}
+	: {
+			name: existing?.name ?? user.name,
+			addressLine1: existing?.addressLine1 ?? '',
+			addressLine2: existing?.addressLine2 ?? '',
+			town: existing?.town ?? '',
+			postcode: existing?.postcode ?? '',
+		};
+const makeDefaultChecked = submitted ? submitted.has('makeDefault') : isNew && savedCount === 0;
+
+const fieldErrors: Partial<Record<string, string[]>> =
+	result?.error && isInputError(result.error) ? result.error.fields : {};
+const formError = result?.error && !isInputError(result.error) ? result.error.message : null;
+const title = isNew ? 'Add an address' : 'Edit address';
+---
+
+<Layout title={title}>
+	<nav aria-label="Breadcrumb" class="mb-6 text-sm text-stone-600">
+		<ol class="flex flex-wrap items-center gap-2">
+			<li><a href="/account" class="hover:text-indigo-700">Your account</a></li>
+			<li aria-hidden="true">/</li>
+			<li><a href="/account/addresses" class="hover:text-indigo-700">Addresses</a></li>
+			<li aria-hidden="true">/</li>
+			<li aria-current="page" class="font-medium text-stone-900">{isNew ? 'Add' : 'Edit'}</li>
+		</ol>
+	</nav>
+
+	<h1 class="text-3xl font-bold tracking-tight text-stone-900">{title}</h1>
+
+	<form method="post" class="mt-8 max-w-xl space-y-6 rounded-2xl border border-stone-200 bg-white p-6">
+		{
+			formError && (
+				<p role="alert" class="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">
+					{formError}
+				</p>
+			)
+		}
+		<p class="text-sm text-stone-600">We deliver to UK addresses only.</p>
+		<AddressFields values={values} errors={fieldErrors} />
+		{
+			existing?.isDefault ? (
+				<p class="text-sm text-stone-600">This is your default address.</p>
+			) : (
+				<label class="flex items-center gap-2 text-sm text-stone-700">
+					<input
+						type="checkbox"
+						name="makeDefault"
+						checked={makeDefaultChecked}
+						class="h-4 w-4 rounded border-stone-300 text-indigo-600 focus:ring-indigo-600"
+					/>
+					Make this my default address
+				</label>
+			)
+		}
+		<div class="flex flex-wrap items-center gap-4">
+			<button
+				type="submit"
+				class="h-10 rounded-lg bg-indigo-600 px-6 font-semibold text-white shadow-sm hover:bg-indigo-500 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600"
+			>
+				{isNew ? 'Save address' : 'Save changes'}
+			</button>
+			<a href="/account/addresses" class="text-sm font-medium text-stone-700 underline hover:text-indigo-700">Cancel</a>
+		</div>
+	</form>
+</Layout>

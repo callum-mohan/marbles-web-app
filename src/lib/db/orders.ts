@@ -13,7 +13,6 @@ import {
 	productSizes,
 	products,
 	productVariants,
-	savedAddresses,
 } from './schema';
 
 export class CheckoutError extends Error {
@@ -50,7 +49,7 @@ export interface PlacedOrder {
 }
 
 /** Postgres error code, looking through the wrappers added by drizzle. */
-function pgError(error: unknown): { code?: string; constraint?: string } {
+export function pgError(error: unknown): { code?: string; constraint?: string } {
 	let current = error;
 	while (current instanceof Error) {
 		if ('code' in current && typeof current.code === 'string') {
@@ -263,30 +262,4 @@ export async function getUserOrder(db: Db, userId: string, orderId: string): Pro
 	]);
 	const [order] = orderRows;
 	return order ? { ...order, items: itemRows } : null;
-}
-
-export async function getSavedAddress(db: Db, userId: string): Promise<DeliveryAddress | null> {
-	const [row] = await db
-		.select({
-			name: savedAddresses.name,
-			addressLine1: savedAddresses.addressLine1,
-			addressLine2: savedAddresses.addressLine2,
-			town: savedAddresses.town,
-			postcode: savedAddresses.postcode,
-		})
-		.from(savedAddresses)
-		.where(eq(savedAddresses.userId, userId));
-	return row ?? null;
-}
-
-/** Remembers the address for next time, or forgets any saved one when `address` is null. */
-export async function saveAddress(db: Db, userId: string, address: DeliveryAddress | null): Promise<void> {
-	if (!address) {
-		await db.delete(savedAddresses).where(eq(savedAddresses.userId, userId));
-		return;
-	}
-	await db
-		.insert(savedAddresses)
-		.values({ userId, ...address })
-		.onConflictDoUpdate({ target: savedAddresses.userId, set: { ...address, updatedAt: new Date() } });
 }
