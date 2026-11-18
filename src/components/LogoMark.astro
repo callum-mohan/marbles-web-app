@@ -1,0 +1,23 @@
+---
+/** Brand mark: a marble rolling out of the chalk ring, i.e. one lost marble. Decorative; the link names the site. */
+interface Props {
+	class?: string;
+}
+
+const { class: className } = Astro.props;
+// SVG ids are document-global and the mark appears in both the header and footer.
+const clipId = `logo-clip-${crypto.randomUUID().slice(0, 8)}`;
+---
+
+<svg viewBox="0 0 40 40" aria-hidden="true" class={className}>
+	<defs>
+		<clipPath id={clipId}><circle cx="26" cy="26" r="12"></circle></clipPath>
+	</defs>
+	<circle cx="15" cy="15" r="12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-dasharray="3.5 2.8" stroke-linecap="round"></circle>
+	<circle cx="26" cy="26" r="12" fill="#2350a8"></circle>
+	<g clip-path={`url(#${clipId})`} fill="none" stroke-linecap="round">
+		<path d="M14 29c5-6.5 9.5 3 24-4.5" stroke="#f4eee2" stroke-width="3.2"></path>
+		<path d="M16 34c3.5-3 7.5 1 14-1.8" stroke="#c9a24a" stroke-width="2"></path>
+	</g>
+	<ellipse cx="21.5" cy="20.5" rx="3.8" ry="2.1" fill="#ffffff" opacity="0.75" transform="rotate(-35 21.5 20.5)"></ellipse>
+</svg>

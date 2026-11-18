@@ -72,22 +72,19 @@ export default function ProductPurchase({ product, signedIn, wishlisted, childre
 
 	return (
 		<div className="grid gap-8 md:grid-cols-2 lg:gap-14">
-			<div className="aspect-square overflow-hidden rounded-3xl bg-gradient-to-br from-stone-50 to-stone-200">
+			<div className="cradle aspect-square rounded-lg border border-rule md:sticky md:top-28 md:self-start">
 				<ProductImage product={product} selection={selection} loading="eager" />
 			</div>
 
 			<div className="flex flex-col gap-6">
 				<div>
-					<p className="text-sm font-medium tracking-wide text-indigo-600 uppercase">
-						<a href={`/products?category=${product.category}`} className="hover:underline">
+					<p className="eyebrow">
+						<a href={`/products?category=${product.category}`} className="underline-offset-4 hover:underline">
 							{product.categoryName}
 						</a>
 					</p>
-					<h1 className="mt-1 text-3xl font-bold tracking-tight text-stone-900 sm:text-4xl">{product.name}</h1>
-					<a
-						href="#reviews"
-						className="mt-2 inline-flex items-center gap-2 text-sm text-stone-600 hover:text-indigo-700"
-					>
+					<h1 className="heading-page mt-2">{product.name}</h1>
+					<a href="#reviews" className="mt-3 inline-flex min-h-6 items-center gap-2 text-sm text-muted hover:text-ink">
 						{product.rating ? (
 							<>
 								<StarRating rating={product.rating.average} />
@@ -100,22 +97,22 @@ export default function ProductPurchase({ product, signedIn, wishlisted, childre
 							<span className="underline">No reviews yet</span>
 						)}
 					</a>
-					<p className="mt-3 text-2xl font-semibold text-stone-900">{formatPrice(price)}</p>
+					<p className="mt-4 font-display text-3xl font-semibold text-ink tabular-nums">{formatPrice(price)}</p>
 				</div>
 
 				{children}
 
 				<VariantPicker product={product} selection={selection} onChange={setSelection} />
 
-				<p className="text-sm font-medium" aria-live="polite">
+				<p className="flex flex-wrap items-center gap-x-2 text-sm font-semibold" aria-live="polite">
 					{inStock === 0 ? (
-						<span className="text-red-700">Out of stock</span>
+						<span className="text-danger">Out of stock</span>
 					) : inStock <= LOW_STOCK_THRESHOLD ? (
-						<span className="text-amber-700">Only {inStock} left</span>
+						<span className="text-brass-deep">Only {inStock} left</span>
 					) : (
-						<span className="text-emerald-700">In stock</span>
+						<span className="text-cullet">In stock</span>
 					)}
-					{inStock > 0 && inCart > 0 && <span className="font-normal text-stone-600"> · {inCart} in your cart</span>}
+					{inStock > 0 && inCart > 0 && <span className="font-normal text-muted"> · {inCart} in your cart</span>}
 				</p>
 
 				{signedIn || inStock === 0 ? (
@@ -131,7 +128,7 @@ export default function ProductPurchase({ product, signedIn, wishlisted, childre
 							type="button"
 							onClick={handleAdd}
 							disabled={canAdd === 0}
-							className="h-10 flex-1 rounded-lg bg-indigo-600 px-6 font-semibold text-white shadow-sm transition hover:bg-indigo-500 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600 disabled:cursor-not-allowed disabled:bg-stone-300 disabled:text-stone-600 sm:flex-none"
+							className="btn btn-primary flex-1 sm:flex-none"
 						>
 							{inStock === 0
 								? 'Out of stock'
@@ -143,10 +140,7 @@ export default function ProductPurchase({ product, signedIn, wishlisted, childre
 					</div>
 				) : (
 					<div className="flex flex-wrap items-center gap-3">
-						<a
-							href={loginUrl(productUrl(product))}
-							className="inline-flex h-10 items-center justify-center rounded-lg bg-indigo-600 px-6 font-semibold text-white shadow-sm transition hover:bg-indigo-500 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600"
-						>
+						<a href={loginUrl(productUrl(product))} className="btn btn-primary">
 							Sign in to add to cart
 						</a>
 						{wishlistButton}
@@ -155,14 +149,14 @@ export default function ProductPurchase({ product, signedIn, wishlisted, childre
 
 				<p role="status" className="min-h-6 text-sm">
 					{status === 'added' && (
-						<span className="text-emerald-700">
+						<span className="font-semibold text-cullet">
 							Added to your cart.{' '}
-							<a href="/cart" className="font-medium underline">
+							<a href="/cart" className="underline underline-offset-4">
 								View cart
 							</a>
 						</span>
 					)}
-					{status === 'failed' && cartError && <span className="text-red-700">{cartError}</span>}
+					{status === 'failed' && cartError && <span className="font-semibold text-danger">{cartError}</span>}
 				</p>
 			</div>
 		</div>

@@ -17,13 +17,10 @@ export default function WishlistView({ products }: Props) {
 
 	if (shown.length === 0) {
 		return (
-			<div className="rounded-2xl border border-dashed border-stone-300 bg-white p-12 text-center">
-				<p className="font-medium text-stone-900">Your wishlist is empty.</p>
-				<p className="mt-1 text-sm text-stone-600">Tap the heart on any marble to save it for later.</p>
-				<a
-					href="/products"
-					className="mt-6 inline-block rounded-lg bg-indigo-600 px-6 py-2.5 font-semibold text-white hover:bg-indigo-500"
-				>
+			<div className="empty-state">
+				<p className="font-display text-2xl font-semibold text-ink">Your wishlist is empty.</p>
+				<p className="mt-2 text-muted">Select the heart on any marble so you don’t lose track of it.</p>
+				<a href="/products" className="btn btn-primary mt-6">
 					Browse marbles
 				</a>
 			</div>
@@ -32,9 +29,10 @@ export default function WishlistView({ products }: Props) {
 
 	return (
 		<>
-			<p aria-live="polite" className="text-sm text-stone-600">
+			<p aria-live="polite" className="text-sm text-muted">
 				{shown.length} saved {shown.length === 1 ? 'product' : 'products'}
 			</p>
+			<h2 className="sr-only">Saved marbles</h2>
 			<ul className="mt-4 grid grid-cols-2 gap-4 sm:gap-6 lg:grid-cols-3 xl:grid-cols-4">
 				{shown.map((product) => (
 					<li key={product.id} className="flex">

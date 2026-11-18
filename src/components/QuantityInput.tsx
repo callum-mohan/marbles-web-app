@@ -22,10 +22,10 @@ export default function QuantityInput({ value, onChange, min = 1, max, label, di
 	};
 
 	const buttonClass =
-		'grid h-10 w-10 place-items-center text-lg text-stone-700 hover:bg-stone-100 disabled:cursor-not-allowed disabled:opacity-40';
+		'grid h-11 w-11 place-items-center text-lg text-ink hover:bg-cobalt-soft focus-visible:outline-offset-[-3px] disabled:cursor-not-allowed disabled:text-muted disabled:hover:bg-transparent';
 
 	return (
-		<div className="inline-flex items-center overflow-hidden rounded-lg border border-stone-300 bg-white">
+		<div className="inline-flex items-center overflow-hidden rounded-md border border-rule-strong bg-white">
 			<button
 				type="button"
 				className={buttonClass}
@@ -46,7 +46,7 @@ export default function QuantityInput({ value, onChange, min = 1, max, label, di
 				onChange={(e) => setDraft(e.target.value)}
 				onBlur={commit}
 				onKeyDown={(e) => e.key === 'Enter' && commit()}
-				className="h-10 w-12 border-x border-stone-300 text-center [appearance:textfield] focus:outline-none disabled:cursor-not-allowed disabled:bg-stone-100 disabled:text-stone-400 [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
+				className="h-11 w-12 border-x border-rule-strong text-center text-ink tabular-nums [appearance:textfield] focus-visible:outline-offset-[-3px] disabled:cursor-not-allowed disabled:bg-paper disabled:text-muted [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
 			/>
 			<button
 				type="button"

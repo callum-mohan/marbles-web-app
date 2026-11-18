@@ -1,5 +1,6 @@
 ---
 import CartCount from './CartCount';
+import LogoMark from './LogoMark.astro';
 import UserMenu from './UserMenu.astro';
 
 interface Props {
@@ -9,23 +10,21 @@ interface Props {
 const { showSearch = true } = Astro.props;
 const path = Astro.url.pathname;
 const isActive = (href: string) => path === href || path.startsWith(`${href}/`);
+const navLink =
+	'inline-flex min-h-11 items-center gap-1.5 border-b-2 border-transparent text-sm font-semibold text-ink-soft hover:text-ink aria-[current=page]:border-cobalt aria-[current=page]:text-ink';
 ---
 
-<header class="sticky top-0 z-20 border-b border-stone-200 bg-white/90 backdrop-blur">
-	<div class="mx-auto flex h-16 max-w-7xl items-center gap-4 px-4 sm:gap-6 sm:px-6 lg:px-8">
-		<a href="/" aria-label="Lost Your Marbles home" class="flex items-center gap-2 font-bold tracking-tight text-stone-900">
-			<img src="/favicon.svg" alt="" width="28" height="28" />
-			<span class="hidden sm:inline">Lost Your Marbles</span>
+<header class="sticky top-0 z-20 border-t-3 border-b border-t-cobalt border-b-rule bg-paper/95 backdrop-blur-sm">
+	<div class="mx-auto flex min-h-16 max-w-7xl items-center gap-x-4 px-4 sm:gap-x-6 sm:px-6 lg:px-8">
+		<a href="/" aria-label="Lost Your Marbles home" class="flex shrink-0 items-center gap-2.5 py-2 text-ink">
+			<LogoMark class="h-9 w-9" />
+			<span class="hidden font-display text-xl font-semibold tracking-tight sm:inline">
+				Lost Your <em class="text-cobalt-deep">Marbles</em>
+			</span>
 		</a>
 
-		<nav aria-label="Main" class="flex items-center gap-4 text-sm font-medium">
-			<a
-				href="/products"
-				class:list={['hover:text-indigo-700', isActive('/products') ? 'text-indigo-700' : 'text-stone-700']}
-				aria-current={isActive('/products') ? 'page' : undefined}
-			>
-				Shop
-			</a>
+		<nav aria-label="Main">
+			<a href="/products" class={navLink} aria-current={isActive('/products') ? 'page' : undefined}>Shop</a>
 		</nav>
 
 		{
@@ -40,7 +39,7 @@ const isActive = (href: string) => path === href || path.startsWith(`${href}/`);
 							type="search"
 							name="q"
 							placeholder="Search marbles…"
-							class="h-9 w-full rounded-full border border-stone-300 bg-white px-4 text-sm focus:border-indigo-600 focus:ring-1 focus:ring-indigo-600 focus:outline-none"
+							class="field mt-0 min-h-10 rounded-full px-4 text-sm"
 						/>
 					</form>
 				</search>
@@ -49,14 +48,10 @@ const isActive = (href: string) => path === href || path.startsWith(`${href}/`);
 
 		<a
 			href="/wishlist"
-			class:list={[
-				'flex items-center text-sm font-medium hover:text-indigo-700',
-				showSearch ? 'ml-auto md:ml-0' : 'ml-auto',
-				isActive('/wishlist') ? 'text-indigo-700' : 'text-stone-700',
-			]}
+			class:list={[navLink, showSearch ? 'ml-auto md:ml-0' : 'ml-auto']}
 			aria-current={isActive('/wishlist') ? 'page' : undefined}
 		>
-			<svg aria-hidden="true" viewBox="0 0 24 24" class="h-5 w-5 sm:mr-1" fill="none" stroke="currentColor" stroke-width="1.8">
+			<svg aria-hidden="true" viewBox="0 0 24 24" class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="1.8">
 				<path
 					stroke-linejoin="round"
 					d="M12 20.5s-7.5-4.6-9.3-9.4C1.5 7.8 3.6 4.5 7 4.5c2 0 3.5 1.1 5 3 1.5-1.9 3-3 5-3 3.4 0 5.5 3.3 4.3 6.6-1.8 4.8-9.3 9.4-9.3 9.4z"
@@ -65,15 +60,8 @@ const isActive = (href: string) => path === href || path.startsWith(`${href}/`);
 			<span class="sr-only sm:not-sr-only">Wishlist</span>
 		</a>
 
-		<a
-			href="/cart"
-			class:list={[
-				'flex items-center text-sm font-medium hover:text-indigo-700',
-				isActive('/cart') ? 'text-indigo-700' : 'text-stone-700',
-			]}
-			aria-current={isActive('/cart') ? 'page' : undefined}
-		>
-			<svg aria-hidden="true" viewBox="0 0 24 24" class="mr-1 h-5 w-5" fill="none" stroke="currentColor" stroke-width="1.8">
+		<a href="/cart" class={navLink} aria-current={isActive('/cart') ? 'page' : undefined}>
+			<svg aria-hidden="true" viewBox="0 0 24 24" class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="1.8">
 				<path stroke-linecap="round" stroke-linejoin="round" d="M3 4h2l2.4 11.2a2 2 0 0 0 2 1.6h7.7a2 2 0 0 0 2-1.5L21 8H6.2"></path>
 				<circle cx="10" cy="20" r="1.2"></circle>
 				<circle cx="17" cy="20" r="1.2"></circle>
@@ -82,6 +70,6 @@ const isActive = (href: string) => path === href || path.startsWith(`${href}/`);
 			<CartCount client:only="react" />
 		</a>
 
-		<UserMenu />
+		<UserMenu linkClass={navLink} />
 	</div>
 </header>

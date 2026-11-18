@@ -27,14 +27,16 @@ export default function MarblePlaceholder({ colour, accent, label, className }: 
 					<stop offset="100%" stopColor="#ffffff" stopOpacity="0" />
 				</radialGradient>
 				<radialGradient id={`${id}-shade`} cx="50%" cy="45%" r="55%">
-					<stop offset="65%" stopColor="#000000" stopOpacity="0" />
-					<stop offset="100%" stopColor="#000000" stopOpacity="0.35" />
+					<stop offset="65%" stopColor="#211a15" stopOpacity="0" />
+					<stop offset="100%" stopColor="#211a15" stopOpacity="0.35" />
 				</radialGradient>
 				<clipPath id={`${id}-clip`}>
 					<circle cx="50" cy="47" r="40" />
 				</clipPath>
 			</defs>
-			<ellipse cx="50" cy="93" rx="26" ry="4" fill="#000000" opacity="0.12" />
+			<ellipse cx="50" cy="93" rx="26" ry="4" fill="#211a15" opacity="0.16" />
+			{/* Coloured light thrown through the glass onto the surface below. */}
+			<ellipse cx="58" cy="92" rx="13" ry="2.2" fill={colour} opacity="0.45" />
 			<circle cx="50" cy="47" r="40" fill={colour} />
 			<g clipPath={`url(#${id}-clip)`} fill="none" stroke={accent} strokeLinecap="round" opacity="0.8">
 				<path d="M8 58 C 30 28, 55 82, 92 40" strokeWidth="7" />

@@ -19,7 +19,7 @@ function Heart({ filled }: { filled: boolean }) {
 		<svg
 			aria-hidden="true"
 			viewBox="0 0 24 24"
-			className={`h-5 w-5 shrink-0 ${filled ? 'text-rose-600' : ''}`}
+			className={`h-5 w-5 shrink-0 ${filled ? 'text-cobalt' : ''}`}
 			fill={filled ? 'currentColor' : 'none'}
 			stroke="currentColor"
 			strokeWidth="1.8"
@@ -42,9 +42,8 @@ export default function WishlistButton({
 	const saved = isWishlisted(productId, useStore($wishlist), useStore($wishlistChanges), initiallySaved);
 
 	const iconClass =
-		'relative z-10 flex h-9 w-9 items-center justify-center rounded-full bg-white/90 text-stone-600 shadow-sm ring-1 ring-stone-200 transition hover:scale-105 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600';
-	const labelledClass =
-		'inline-flex h-10 items-center gap-2 rounded-lg border border-stone-300 bg-white px-4 text-sm font-medium text-stone-800 transition hover:border-stone-500 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600';
+		'relative z-10 flex h-10 w-10 items-center justify-center rounded-full border border-rule-strong bg-card text-ink-soft transition-colors hover:border-ink hover:text-ink';
+	const labelledClass = 'btn btn-secondary text-sm';
 	const className = appearance === 'icon' ? iconClass : labelledClass;
 	const label = appearance === 'labelled' ? (saved ? 'Saved to wishlist' : 'Save to wishlist') : null;
 

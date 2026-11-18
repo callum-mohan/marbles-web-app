@@ -17,8 +17,9 @@ const saved = ids.flatMap((id) => productsById.get(id) ?? []);
 ---
 
 <Layout title="Your wishlist">
-	<h1 class="text-3xl font-bold tracking-tight text-stone-900">Your wishlist</h1>
-	<p class="mt-2 text-stone-600">Marbles you’ve saved for later.</p>
+	<p class="eyebrow">Kept safe</p>
+	<h1 class="heading-page mt-2">Your wishlist</h1>
+	<p class="mt-3 text-lg">Marbles you’ve saved for later, so none of them go missing.</p>
 	<div class="mt-8">
 		<WishlistView client:load products={saved} />
 	</div>

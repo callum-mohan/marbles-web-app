@@ -54,29 +54,30 @@ const category = categories.find((c) => c.slug === product.category);
 ---
 
 <Layout title={product.name} description={product.description}>
-	<nav aria-label="Breadcrumb" class="mb-6 text-sm text-stone-600">
+	<nav aria-label="Breadcrumb" class="breadcrumb mb-8 text-sm text-muted">
 		<ol class="flex flex-wrap items-center gap-2">
-			<li><a href="/products" class="hover:text-indigo-700">Shop</a></li>
+			<li><a href="/products">Shop</a></li>
 			<li aria-hidden="true">/</li>
-			<li><a href={`/products?category=${product.category}`} class="hover:text-indigo-700">{category?.name}</a></li>
+			<li><a href={`/products?category=${product.category}`}>{category?.name}</a></li>
 			<li aria-hidden="true">/</li>
-			<li aria-current="page" class="font-medium text-stone-900">{product.name}</li>
+			<li aria-current="page" class="font-semibold text-ink">{product.name}</li>
 		</ol>
 	</nav>
 
 	<ProductPurchase client:load product={product} signedIn={user !== null} wishlisted={wishlist.includes(product.id)}>
-		<p class="leading-relaxed text-stone-700">{product.description}</p>
+		<p class="text-lg leading-relaxed">{product.description}</p>
 	</ProductPurchase>
 
 	<ProductReviews product={product} data={reviews} signedIn={user !== null} notice={reviewNotice} form={reviewForm} />
 
 	{
 		related.length > 0 && (
-			<section aria-labelledby="related-heading" class="mt-20">
-				<h2 id="related-heading" class="text-2xl font-bold tracking-tight text-stone-900">
+			<section aria-labelledby="related-heading" class="mt-20 border-t border-rule pt-16">
+				<p class="eyebrow">From the same drawer</p>
+				<h2 id="related-heading" class="heading-section mt-2">
 					More from {category?.name}
 				</h2>
-				<ul class="mt-6 grid grid-cols-2 gap-4 sm:gap-6 lg:grid-cols-4">
+				<ul class="mt-8 grid grid-cols-2 gap-4 sm:gap-6 lg:grid-cols-4">
 					{related.map((p) => (
 						<li class="flex">
 							<ProductCard product={p}>
