@@ -1,0 +1,43 @@
+---
+import OrderList from '../../components/OrderList.astro';
+import Layout from '../../layouts/Layout.astro';
+import { loginUrl } from '../../lib/auth/redirect';
+import { getDb } from '../../lib/db/client';
+import { getOrderSummaries } from '../../lib/db/orders';
+
+export const prerender = false;
+
+const user = Astro.locals.user;
+if (!user) return Astro.redirect(loginUrl(Astro.url.pathname));
+
+const orders = await getOrderSummaries(getDb(), user.id);
+---
+
+<Layout title="Your orders">
+	<nav aria-label="Breadcrumb" class="breadcrumb mb-8 text-sm text-muted">
+		<ol class="flex flex-wrap items-center gap-2">
+			<li><a href="/account">Your account</a></li>
+			<li aria-hidden="true">/</li>
+			<li aria-current="page" class="font-semibold text-ink">Orders</li>
+		</ol>
+	</nav>
+
+	<h1 class="heading-page">Your orders</h1>
+	<p class="mt-3 text-lg">Every order you’ve placed, newest first. Choose one to see its items and delivery address.</p>
+
+	<div class="mt-8 max-w-3xl">
+		{
+			orders.length > 0 ? (
+				<OrderList orders={orders} />
+			) : (
+				<div class="empty-state">
+					<p class="font-display text-xl font-semibold text-ink">You haven’t placed any orders yet.</p>
+					<p class="mt-2 text-muted">When you do, you’ll be able to follow them here.</p>
+					<a href="/products" class="btn btn-primary mt-6">
+						Browse marbles
+					</a>
+				</div>
+			)
+		}
+	</div>
+</Layout>

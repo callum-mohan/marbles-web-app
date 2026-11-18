@@ -339,6 +339,21 @@
 		font-weight: 600;
 		color: var(--color-cullet);
 	}
+	.badge-brass {
+		border-color: var(--color-brass-deep);
+		background: var(--color-brass-soft);
+		color: var(--color-brass-deep);
+	}
+	.badge-cobalt {
+		border-color: var(--color-cobalt-deep);
+		background: var(--color-cobalt-soft);
+		color: var(--color-cobalt-deep);
+	}
+	.badge-quiet {
+		border-color: var(--color-rule-strong);
+		background: var(--color-card);
+		color: var(--color-muted);
+	}
 
 	.breadcrumb a {
 		text-decoration: underline;

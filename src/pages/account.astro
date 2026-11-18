@@ -1,50 +1,150 @@
 ---
+import OrderList from '../components/OrderList.astro';
 import Layout from '../layouts/Layout.astro';
 import { loginUrl } from '../lib/auth/redirect';
+import { getAddresses } from '../lib/db/addresses';
+import { getDb } from '../lib/db/client';
+import { countOrders, getOrderSummaries } from '../lib/db/orders';
+import { getWishlist } from '../lib/db/wishlist';
 
 export const prerender = false;
 
 // The middleware already redirects guests; this also narrows the type.
 const user = Astro.locals.user;
 if (!user) return Astro.redirect(loginUrl(Astro.url.pathname));
+
+const RECENT_ORDERS = 5;
+const db = getDb();
+const [recentOrders, orderCount, addresses, wishlistIds, { products }] = await Promise.all([
+	getOrderSummaries(db, user.id, RECENT_ORDERS),
+	countOrders(db, user.id),
+	getAddresses(db, user.id),
+	getWishlist(db, user.id),
+	Astro.locals.catalog(),
+]);
+
+// Count only products still on sale, as the wishlist page shows.
+const productIds = new Set(products.map((p) => p.id));
+const wishlistCount = wishlistIds.filter((id) => productIds.has(id)).length;
+const defaultAddress = addresses.find((a) => a.isDefault);
+const awaitingPayment = recentOrders.filter((o) => o.status === 'pending').length;
+
 const memberSince = new Intl.DateTimeFormat('en-GB', { dateStyle: 'long' }).format(user.createdAt);
+const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
+
+const overview = [
+	{
+		label: 'Orders',
+		count: orderCount,
+		detail:
+			orderCount === 0
+				? 'Nothing ordered yet'
+				: awaitingPayment > 0
+					? `${awaitingPayment} awaiting payment`
+					: `${plural(orderCount, 'order', 'orders')} placed`,
+		href: '/account/orders',
+		action: 'View your orders',
+	},
+	{
+		label: 'Addresses',
+		count: addresses.length,
+		detail: defaultAddress
+			? `Default: ${defaultAddress.town}, ${defaultAddress.postcode}`
+			: addresses.length > 0
+				? 'No default chosen'
+				: 'Save one for a quicker checkout',
+		href: '/account/addresses',
+		action: 'Manage addresses',
+	},
+	{
+		label: 'Wishlist',
+		count: wishlistCount,
+		detail: wishlistCount === 0 ? 'Nothing saved yet' : `${plural(wishlistCount, 'marble', 'marbles')} saved for later`,
+		href: '/wishlist',
+		action: 'View your wishlist',
+	},
+];
 ---
 
 <Layout title="Your account">
 	<p class="eyebrow">Keep track of your marbles</p>
 	<h1 class="heading-page mt-2">Your account</h1>
-	<div class="panel mt-8 max-w-xl p-6 sm:p-8">
-		<dl class="divide-y divide-rule text-sm">
-			<div class="flex justify-between gap-4 pb-3">
-				<dt class="text-muted">Name</dt>
-				<dd class="font-semibold text-ink">{user.name}</dd>
+	<p class="mt-3 text-lg">Welcome back, {user.name}.</p>
+
+	<div class="mt-8 grid gap-8 lg:grid-cols-[20rem_1fr] lg:items-start">
+		<section aria-labelledby="details-heading" class="panel p-6">
+			<h2 id="details-heading" class="font-display text-xl font-semibold">Your details</h2>
+			<dl class="mt-4 space-y-4 text-sm">
+				<div>
+					<dt class="text-muted">Name</dt>
+					<dd class="mt-0.5 font-semibold text-ink">{user.name}</dd>
+				</div>
+				<div>
+					<dt class="text-muted">Email</dt>
+					<dd class="mt-0.5 font-semibold break-all text-ink">{user.email}</dd>
+				</div>
+				<div>
+					<dt class="text-muted">Member since</dt>
+					<dd class="mt-0.5 font-semibold text-ink">{memberSince}</dd>
+				</div>
+			</dl>
+			<div class="mt-6 flex flex-wrap items-center gap-4 border-t border-rule pt-6">
+				<a href="/cart" class="btn btn-secondary">View your cart</a>
+				<form method="post" action="/logout">
+					<button type="submit" class="link-quiet link-danger min-h-6 text-sm font-semibold">Sign out</button>
+				</form>
 			</div>
-			<div class="flex justify-between gap-4 py-3">
-				<dt class="text-muted">Email</dt>
-				<dd class="font-semibold break-all text-ink">{user.email}</dd>
-			</div>
-			<div class="flex justify-between gap-4 pt-3">
-				<dt class="text-muted">Member since</dt>
-				<dd class="font-semibold text-ink">{memberSince}</dd>
-			</div>
-		</dl>
-		<ul class="mt-6 divide-y divide-rule border-t border-rule text-sm">
-			<li>
-				<a href="/account/addresses" class="flex justify-between gap-4 py-3 font-semibold text-ink hover:text-cobalt-deep hover:underline">
-					Your addresses <span aria-hidden="true">→</span>
-				</a>
-			</li>
-			<li>
-				<a href="/wishlist" class="flex justify-between gap-4 py-3 font-semibold text-ink hover:text-cobalt-deep hover:underline">
-					Your wishlist <span aria-hidden="true">→</span>
-				</a>
-			</li>
-		</ul>
-		<div class="mt-6 flex flex-wrap items-center gap-4">
-			<a href="/cart" class="btn btn-primary">View your cart</a>
-			<form method="post" action="/logout">
-				<button type="submit" class="link-quiet link-danger min-h-6 text-sm font-semibold">Sign out</button>
-			</form>
+		</section>
+
+		<div class="min-w-0 space-y-10">
+			<section aria-labelledby="overview-heading">
+				<h2 id="overview-heading" class="sr-only">At a glance</h2>
+				<ul class="grid gap-4 sm:grid-cols-3">
+					{
+						overview.map((card) => (
+							<li>
+								<a
+									href={card.href}
+									class="panel group flex h-full flex-col p-5 transition-colors hover:border-ink hover:bg-white"
+								>
+									<span class="text-sm font-semibold text-muted">{card.label}</span>
+									<span class="mt-1 font-display text-3xl font-semibold text-ink tabular-nums">{card.count}</span>
+									<span class="mt-1 text-sm">{card.detail}</span>
+									<span class="mt-auto pt-4 text-sm font-semibold text-cobalt-deep group-hover:underline">
+										{card.action} <span aria-hidden="true">→</span>
+									</span>
+								</a>
+							</li>
+						))
+					}
+				</ul>
+			</section>
+
+			<section aria-labelledby="orders-heading">
+				<div class="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-2">
+					<h2 id="orders-heading" class="font-display text-xl font-semibold">Recent orders</h2>
+					{
+						orderCount > RECENT_ORDERS && (
+							<a href="/account/orders" class="link text-sm">
+								View all {orderCount} orders
+							</a>
+						)
+					}
+				</div>
+				{
+					recentOrders.length > 0 ? (
+						<OrderList orders={recentOrders} class="mt-4" />
+					) : (
+						<div class="empty-state mt-4">
+							<p class="font-display text-xl font-semibold text-ink">You haven’t placed any orders yet.</p>
+							<p class="mt-2 text-muted">When you do, you’ll be able to follow them here.</p>
+							<a href="/products" class="btn btn-primary mt-6">
+								Browse marbles
+							</a>
+						</div>
+					)
+				}
+			</section>
 		</div>
 	</div>
 </Layout>
