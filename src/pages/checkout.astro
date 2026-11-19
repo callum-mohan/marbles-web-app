@@ -2,6 +2,7 @@
 import { actions, isInputError } from 'astro:actions';
 import AddressFields, { type AddressField } from '../components/AddressFields.astro';
 import AddressLines from '../components/AddressLines.astro';
+import Breadcrumbs from '../components/Breadcrumbs.astro';
 import ProductImage from '../components/ProductImage';
 import Layout from '../layouts/Layout.astro';
 import { loginUrl } from '../lib/auth/redirect';
@@ -72,6 +73,7 @@ const canPay = stripe !== null && !hasStockProblem;
 ---
 
 <Layout title="Checkout">
+	<Breadcrumbs items={[{ label: 'Cart', href: '/cart' }, { label: 'Checkout' }]} />
 	<p class="eyebrow">Nearly yours</p>
 	<h1 class="heading-page mt-2">Checkout</h1>
 

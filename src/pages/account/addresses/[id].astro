@@ -1,6 +1,8 @@
 ---
 import { actions, isInputError } from 'astro:actions';
+import AccountNav from '../../../components/AccountNav.astro';
 import AddressFields, { type AddressField } from '../../../components/AddressFields.astro';
+import Breadcrumbs from '../../../components/Breadcrumbs.astro';
 import Layout from '../../../layouts/Layout.astro';
 import { loginUrl } from '../../../lib/auth/redirect';
 import { getAddress, getAddresses, MAX_ADDRESSES } from '../../../lib/db/addresses';
@@ -56,15 +58,14 @@ const title = isNew ? 'Add an address' : 'Edit address';
 ---
 
 <Layout title={title}>
-	<nav aria-label="Breadcrumb" class="breadcrumb mb-8 text-sm text-muted">
-		<ol class="flex flex-wrap items-center gap-2">
-			<li><a href="/account">Your account</a></li>
-			<li aria-hidden="true">/</li>
-			<li><a href="/account/addresses">Addresses</a></li>
-			<li aria-hidden="true">/</li>
-			<li aria-current="page" class="font-semibold text-ink">{isNew ? 'Add' : 'Edit'}</li>
-		</ol>
-	</nav>
+	<AccountNav />
+	<Breadcrumbs
+		items={[
+			{ label: 'Your account', href: '/account' },
+			{ label: 'Addresses', href: '/account/addresses' },
+			{ label: isNew ? 'Add' : 'Edit' },
+		]}
+	/>
 
 	<h1 class="heading-page">{title}</h1>
 

@@ -1,0 +1,35 @@
+---
+/** Tabs linking the signed-in customer's account pages. */
+const path = Astro.url.pathname;
+
+// `sections` are the path prefixes whose pages belong under each tab.
+const TABS = [
+	{ label: 'Overview', href: '/account', sections: [] },
+	{ label: 'Orders', href: '/account/orders', sections: ['/account/orders', '/orders'] },
+	{ label: 'Addresses', href: '/account/addresses', sections: ['/account/addresses'] },
+	{ label: 'Wishlist', href: '/wishlist', sections: ['/wishlist'] },
+];
+
+const within = (prefix: string) => path === prefix || path.startsWith(`${prefix}/`);
+// "page" marks the tab's own page; "true" marks the tab for a page deeper in its section, e.g. Orders on an order.
+const current = (tab: (typeof TABS)[number]) =>
+	path === tab.href ? 'page' : tab.sections.some(within) ? 'true' : undefined;
+---
+
+<nav aria-label="Your account" class="-mt-4 mb-8 overflow-x-auto border-b border-rule">
+	<ul class="flex gap-6">
+		{
+			TABS.map((tab) => (
+				<li class="shrink-0">
+					<a
+						href={tab.href}
+						aria-current={current(tab)}
+						class="-mb-px inline-flex min-h-11 items-center border-b-2 border-transparent text-sm font-semibold text-ink-soft hover:text-ink aria-[current]:border-cobalt aria-[current]:text-ink"
+					>
+						{tab.label}
+					</a>
+				</li>
+			))
+		}
+	</ul>
+</nav>

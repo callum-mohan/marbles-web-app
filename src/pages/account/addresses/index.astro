@@ -1,5 +1,6 @@
 ---
 import { actions } from 'astro:actions';
+import AccountNav from '../../../components/AccountNav.astro';
 import AddressLines from '../../../components/AddressLines.astro';
 import Layout from '../../../layouts/Layout.astro';
 import { loginUrl } from '../../../lib/auth/redirect';
@@ -38,13 +39,7 @@ const isFull = addresses.length >= MAX_ADDRESSES;
 ---
 
 <Layout title="Your addresses">
-	<nav aria-label="Breadcrumb" class="breadcrumb mb-8 text-sm text-muted">
-		<ol class="flex flex-wrap items-center gap-2">
-			<li><a href="/account">Your account</a></li>
-			<li aria-hidden="true">/</li>
-			<li aria-current="page" class="font-semibold text-ink">Addresses</li>
-		</ol>
-	</nav>
+	<AccountNav />
 
 	<div class="flex flex-wrap items-baseline justify-between gap-4">
 		<h1 class="heading-page">Your addresses</h1>

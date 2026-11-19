@@ -1,0 +1,30 @@
+---
+/** A breadcrumb trail. The last item is the current page and isn't linked. */
+interface Props {
+	items: { label: string; href?: string }[];
+}
+
+const { items } = Astro.props;
+const current = items.at(-1);
+const trail = items.slice(0, -1);
+---
+
+<nav aria-label="Breadcrumb" class="breadcrumb mb-8 text-sm text-muted">
+	<ol class="flex flex-wrap items-center gap-2">
+		{
+			trail.map((item) => (
+				<>
+					<li>{item.href ? <a href={item.href}>{item.label}</a> : item.label}</li>
+					<li aria-hidden="true">/</li>
+				</>
+			))
+		}
+		{
+			current && (
+				<li aria-current="page" class="font-semibold text-ink">
+					{current.label}
+				</li>
+			)
+		}
+	</ol>
+</nav>
