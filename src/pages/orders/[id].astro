@@ -1,4 +1,6 @@
 ---
+import AccountNav from '../../components/AccountNav.astro';
+import Breadcrumbs from '../../components/Breadcrumbs.astro';
 import Layout from '../../layouts/Layout.astro';
 import { loginUrl } from '../../lib/auth/redirect';
 import { orderReference, UUID } from '../../lib/checkout';
@@ -41,7 +43,16 @@ const address = [order.customerName, order.addressLine1, order.addressLine2, ord
 ---
 
 <Layout title={`Order ${reference}`}>
-	<div class="mx-auto max-w-3xl">
+	<AccountNav />
+	<Breadcrumbs
+		items={[
+			{ label: 'Your account', href: '/account' },
+			{ label: 'Orders', href: '/account/orders' },
+			{ label: `Order ${reference}` },
+		]}
+	/>
+
+	<div class="max-w-3xl">
 		<p class="eyebrow">Order {reference} · {placedOn}</p>
 		<h1 class="heading-page mt-2">{heading}</h1>
 

@@ -1,5 +1,6 @@
 ---
 import { actions, isInputError } from 'astro:actions';
+import Breadcrumbs from '../../components/Breadcrumbs.astro';
 import ProductCard from '../../components/ProductCard';
 import ProductPurchase from '../../components/ProductPurchase';
 import ProductReviews, { type ReviewFormState } from '../../components/ProductReviews.astro';
@@ -54,15 +55,13 @@ const category = categories.find((c) => c.slug === product.category);
 ---
 
 <Layout title={product.name} description={product.description}>
-	<nav aria-label="Breadcrumb" class="breadcrumb mb-8 text-sm text-muted">
-		<ol class="flex flex-wrap items-center gap-2">
-			<li><a href="/products">Shop</a></li>
-			<li aria-hidden="true">/</li>
-			<li><a href={`/products?category=${product.category}`}>{category?.name}</a></li>
-			<li aria-hidden="true">/</li>
-			<li aria-current="page" class="font-semibold text-ink">{product.name}</li>
-		</ol>
-	</nav>
+	<Breadcrumbs
+		items={[
+			{ label: 'Shop', href: '/products' },
+			...(category ? [{ label: category.name, href: `/products?category=${product.category}` }] : []),
+			{ label: product.name },
+		]}
+	/>
 
 	<ProductPurchase client:load product={product} signedIn={user !== null} wishlisted={wishlist.includes(product.id)}>
 		<p class="text-lg leading-relaxed">{product.description}</p>
