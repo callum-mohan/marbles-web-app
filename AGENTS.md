@@ -78,12 +78,12 @@ Conventions:
 
 IDs used by the skills:
 
-| What                            | Value                                                                     |
-| ------------------------------- | ------------------------------------------------------------------------- |
-| Jira site / project             | `marbles-demo.atlassian.net` / `MARB`                                     |
-| Confluence release notes        | Page titled "Release notes" on `marbles-demo.atlassian.net`               |
-| GitHub repo                     | `callum-mohan/marbles-web-app`                                            |
-| Neon project                    | `quiet-waterfall-18861747`                                                |
-| Neon `dev` branch               | `br-super-mouse-zay0olrl` (read-write endpoint `ep-fancy-paper-zaghc4ko`) |
-| Neon `main` branch (production) | `br-shiny-credit-za8np9zx`. Never write to it.                            |
-| Production URL                  | https://www.lostyourmarbles.co.uk                                         |
+| What                            | Value                                                                                                    |
+| ------------------------------- | -------------------------------------------------------------------------------------------------------- |
+| Jira site / project / board     | `marbles-demo.atlassian.net` / `MARB` (team-managed) / board `2`: To Do → In Progress → In Review → Done |
+| Confluence release notes        | Space `MARB` ("Lost Your Marbles"), page "Release notes", id `262338`                                    |
+| GitHub repo                     | `callum-mohan/marbles-web-app`                                                                           |
+| Neon project                    | `quiet-waterfall-18861747`                                                                               |
+| Neon `dev` branch               | `br-super-mouse-zay0olrl` (read-write endpoint `ep-fancy-paper-zaghc4ko`)                                |
+| Neon `main` branch (production) | `br-shiny-credit-za8np9zx`. Never write to it.                                                           |
+| Production URL                  | https://www.lostyourmarbles.co.uk                                                                        |

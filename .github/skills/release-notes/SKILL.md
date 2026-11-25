@@ -31,8 +31,8 @@ The site, project, Neon and production IDs are in the "Workflow" section of `AGE
    ```
 
 4. **Update Confluence** with the Atlassian MCP server:
-   - Find the page titled "Release notes" (`searchConfluence` for `title = "Release notes"`).
-   - Read it (`getConfluenceContent`) and **add the new entry at the top**, keeping the existing entries.
+   - Use the page id from `AGENTS.md`. If it's missing, find the page titled "Release notes" (`searchConfluence` for `title = "Release notes"`).
+   - Read it (`getConfluenceContent` with `detail: full`) and **add the new entry at the top**, below the intro and the divider, keeping the existing entries. Remove the "No releases recorded yet." placeholder if it's there.
    - Save it (`updateConfluenceContent`) with a version message such as `MARB-<n> release notes`.
    - If the page doesn't exist, ask which space to create it in, then create it (`createConfluenceContent`).
 
