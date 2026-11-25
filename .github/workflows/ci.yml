@@ -15,7 +15,7 @@ concurrency:
 
 jobs:
   verify:
-    name: Lint, type-check and build
+    name: Lint, type-check, test and build
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -26,4 +26,5 @@ jobs:
       - run: npm ci
       - run: npx biome ci --reporter=github
       - run: npm run check
+      - run: npm test
       - run: npm run build
