@@ -18,28 +18,57 @@ cp .dev.vars.example .dev.vars  # used by the local Cloudflare runtime (dev, bui
 npm run dev                     # http://localhost:4321
 ```
 
-| Command               | Action                                                          |
-| :-------------------- | :-------------------------------------------------------------- |
-| `npm run dev`         | Start the dev server (runs in Cloudflare's `workerd` runtime)   |
-| `npm run build`       | Build the Worker to `./dist/`                                   |
-| `npm run preview`     | Preview the production build locally in `workerd`               |
-| `npm run check`       | Type-check the project                                          |
-| `npm run lint`        | Check formatting, import order and lint rules with Biome        |
-| `npm run lint:fix`    | Apply Biome's formatting and safe lint fixes                    |
-| `npm run format`      | Format files with Biome                                         |
-| `npm run db:generate` | Generate a SQL migration from changes to `src/lib/db/schema.ts` |
-| `npm run db:migrate`  | Apply pending migrations to the database in `DATABASE_URL`      |
-| `npm run db:seed`     | Sync categories, products, options and variants from `db/seed/` |
-| `npm run db:studio`   | Browse the database with Drizzle Studio                         |
+| Command                       | Action                                                              |
+| :---------------------------- | :------------------------------------------------------------------ |
+| `npm run dev`                 | Start the dev server (runs in Cloudflare's `workerd` runtime)       |
+| `npm run build`               | Build the Worker to `./dist/`                                       |
+| `npm run preview`             | Preview the production build locally in `workerd`                   |
+| `npm run check`               | Type-check the project                                              |
+| `npm run lint`                | Check formatting, import order and lint rules with Biome            |
+| `npm run lint:fix`            | Apply Biome's formatting and safe lint fixes                        |
+| `npm run format`              | Format files with Biome                                             |
+| `npm test`                    | Run the Vitest unit tests                                           |
+| `npm run test:e2e`            | Run the Playwright end-to-end tests (see "Testing")                 |
+| `npm run db:generate`         | Generate a SQL migration from changes to `src/lib/db/schema.ts`     |
+| `npm run db:migrate`          | Apply pending migrations to the database in `DATABASE_URL`          |
+| `npm run db:seed`             | Sync categories, products, options and variants from `db/seed/`     |
+| `npm run db:seed:demo`        | Create the demo customers, their orders and reviews (not on `main`) |
+| `npm run db:studio`           | Browse the database with Drizzle Studio                             |
+| `npm run neon:use -- <ep-id>` | Point `.env` and `.dev.vars` at another Neon branch's endpoint      |
 
 ### Git hooks
 
 `npm install` sets up [Husky](https://typicode.github.io/husky/) Git hooks:
 
 - **pre-commit** runs `biome check --write` on staged files through [lint-staged](https://github.com/lint-staged/lint-staged). It stages any formatting and safe fixes, and blocks the commit if errors remain.
-- **pre-push** runs the CI checks: `biome ci`, `npm run check` and `npm run build`.
+- **pre-push** runs the CI checks: `biome ci`, `npm run check`, `npm test` and `npm run build`.
 
 Git runs the hooks with the Node.js on your `PATH`, so run `nvm use` first (Astro refuses older versions). To skip the hooks in an emergency, pass `--no-verify`; CI still runs the same checks.
+
+### Testing
+
+- **Unit tests** ([Vitest](https://vitest.dev)): `src/**/*.test.ts`, for plain TypeScript in `src/lib` with no database or network. `npm test` runs them, and so do CI and the pre-push hook.
+- **End-to-end tests** ([Playwright](https://playwright.dev)): `e2e/`, run locally with `npm run test:e2e`. Playwright starts the dev server (or reuses one that's already running) against the Neon branch in `.env` / `.dev.vars`. The tests sign in as the demo customers, so set up the branch once:
+  1. Set `DEMO_PASSWORD` in `.env` (see `.env.example`).
+  2. Run `npm run db:seed:demo`. This creates Ada Lovelace (`ada.demo@example.com`, the customer to sign in as in a demo), Grace Hopper and Alan Turing, each with a fulfilled order and reviews, mostly on the Classic Cat's Eye. It refuses to run against `main` and is safe to re-run.
+  3. Run `npx playwright install chromium` once per machine.
+
+  The e2e tests don't run in CI, because they need a Neon branch.
+
+### Development workflow
+
+Features go Jira ticket → branch → PR, with Copilot skills in `.github/skills/` doing the routine steps, and you approving the ticket draft, the plan and the merge:
+
+| Skill           | What it does                                                                                                                                                         |
+| --------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `jira-ticket`   | Turns an idea into a ticket in the `MARB` Jira project, after you approve the draft.                                                                                 |
+| `start-ticket`  | Moves the ticket to In Progress, creates `feat/MARB-<n>-…` and a Neon `preview/MARB-<n>` branch from `dev` (switched to with `npm run neon:use`), and agrees a plan. |
+| `review-branch` | Reviews the branch against the rules in `AGENTS.md`, with a report in `code_reviews/`.                                                                               |
+| `ship-ticket`   | Runs the checks and the review, commits, pushes, opens the PR (from `.github/pull_request_template.md`) with a Copilot review, and moves the ticket to In Review.    |
+| `release-notes` | After merge, checks the deploy, adds a Confluence release-notes entry, closes the ticket and removes the preview branch.                                             |
+| `demo-reset`    | Undoes a rehearsal run that wasn't merged.                                                                                                                           |
+
+Each Neon preview branch is a copy of `dev`, with the same credentials and Neon Auth users, so `npm run neon:use -- <endpoint id>` only swaps the endpoint in the hosts. Copilot code review follows `.github/copilot-instructions.md`. The IDs the skills use are in the "Workflow" section of `AGENTS.md`.
 
 ## Features
 
@@ -135,7 +164,7 @@ Production is served at **https://www.lostyourmarbles.co.uk**. The Worker is con
 
 ### CI/CD
 
-- **CI** (`.github/workflows/ci.yml`) lints (Biome), type-checks and builds every pull request.
+- **CI** (`.github/workflows/ci.yml`) lints (Biome), type-checks, runs the unit tests and builds every pull request.
 - **Deploy** (`.github/workflows/deploy.yml`) runs on every push to `main`, or manually from the Actions tab against `main`. It runs CI first and then deploys to the `production` GitHub environment. Each run shows under the repository's **Deployments** (in progress while running, then active or failed) and links to the live site. The deploy steps are:
 
 1. `npm run build`
@@ -193,12 +222,17 @@ The look is a glassmaker's workshop: warm paper and soot-dark ink with a cobalt-
 
 ```text
 .husky/                  # Git hooks: pre-commit (lint-staged + Biome), pre-push (CI checks)
-.github/workflows/
-├── ci.yml               # CI: lint + type-check + build (PRs; reused by deploy.yml)
-└── deploy.yml           # CD: runs CI, then deploys main to Cloudflare (production environment)
+.github/
+├── copilot-instructions.md   # What Copilot code review focuses on
+├── pull_request_template.md  # PR description template
+├── skills/              # Copilot skills for the ticket → PR workflow (see "Development workflow")
+└── workflows/
+    ├── ci.yml           # CI: lint + type-check + unit tests + build (PRs; reused by deploy.yml)
+    └── deploy.yml       # CD: runs CI, then deploys main to Cloudflare (production environment)
 db/
 ├── migrations/          # Generated SQL migrations (commit these)
-└── seed/                # Seed data, its Zod schema and the seed script
+└── seed/                # Seed data, its Zod schema, the seed script and the demo customers (demo.ts)
+e2e/                     # Playwright end-to-end tests (local only)
 integrations/
 └── product-images.mjs   # Prebuilds product photos as WebP
 src/
@@ -224,6 +258,7 @@ src/
 │   ├── product.ts        # Shared types, pricing, stock and formatting helpers
 │   ├── reviews.ts        # Review types, limits and author-name formatting (shared with the browser)
 │   └── stripe.ts         # Stripe client, Checkout Sessions and order settlement
+├── **/*.test.ts         # Vitest unit tests, next to the code they test
 ├── middleware.ts        # Catalogue loader, session, protected pages, legacy cart merge
 ├── pages/               # Routes (api/stripe/webhook.ts receives Stripe events)
 ├── styles/global.css    # Design tokens (palette, fonts) and shared component classes
@@ -232,5 +267,8 @@ src/
     └── wishlist.ts      # Browser wishlist store, synced with the server
 biome.json               # Biome formatter and linter config
 drizzle.config.ts        # drizzle-kit config
+playwright.config.ts     # Playwright config (starts or reuses the dev server)
+scripts/use-neon-branch.ts # `npm run neon:use`: switch the local env to another Neon branch
+vitest.config.ts         # Vitest config
 wrangler.jsonc           # Cloudflare Worker config
 ```
