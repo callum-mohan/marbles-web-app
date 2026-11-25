@@ -115,7 +115,14 @@ async function ensureReviews(db: Db, userId: string, customer: DemoCustomer): Pr
 			.values(values)
 			.onConflictDoUpdate({
 				target: [schema.productReviews.productId, schema.productReviews.userId],
-				set: { rating: values.rating, title: values.title, body: values.body, authorName: values.authorName },
+				// Re-running restores the demo review, including any edits made in a rehearsal, so it never shows as edited.
+				set: {
+					rating: values.rating,
+					title: values.title,
+					body: values.body,
+					authorName: values.authorName,
+					updatedAt: sql`${schema.productReviews.createdAt}`,
+				},
 			});
 	}
 }
