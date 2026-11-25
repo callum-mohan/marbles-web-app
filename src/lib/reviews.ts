@@ -12,6 +12,10 @@ export interface Review {
 	body: string | null;
 	createdAt: Date;
 	updatedAt: Date;
+	/** Customers who marked the review as helpful. */
+	helpfulCount: number;
+	/** True when the signed-in customer marked it as helpful. */
+	votedHelpful: boolean;
 }
 
 export interface RatingSummary {
@@ -31,4 +35,10 @@ export function reviewAuthorName(fullName: string): string {
 
 export function formatRating(average: number): string {
 	return average.toFixed(1);
+}
+
+/** "3 people found this helpful", or null when nobody has voted yet. */
+export function helpfulCountText(count: number): string | null {
+	if (count <= 0) return null;
+	return `${count} ${count === 1 ? 'person' : 'people'} found this helpful`;
 }

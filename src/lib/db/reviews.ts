@@ -2,9 +2,10 @@ import { and, count, desc, eq, sql } from 'drizzle-orm';
 import { REVIEWS_PER_PAGE, type Review } from '../reviews';
 import type { Db } from './client';
 import { pgError } from './orders';
-import { orderItems, orders, productReviews } from './schema';
+import { orderItems, orders, productReviews, reviewVotes } from './schema';
 
-const reviewColumns = {
+/** Review columns, with the vote count and whether `userId` (the signed-in customer) voted. */
+const reviewColumns = (userId: string | null) => ({
 	id: productReviews.id,
 	authorName: productReviews.authorName,
 	rating: productReviews.rating,
@@ -12,7 +13,11 @@ const reviewColumns = {
 	body: productReviews.body,
 	createdAt: productReviews.createdAt,
 	updatedAt: productReviews.updatedAt,
-};
+	helpfulCount: sql<number>`(select count(*)::int from ${reviewVotes} where ${reviewVotes.reviewId} = ${productReviews.id})`,
+	votedHelpful: userId
+		? sql<boolean>`exists (select 1 from ${reviewVotes} where ${reviewVotes.reviewId} = ${productReviews.id} and ${reviewVotes.userId} = ${userId})`
+		: sql<boolean>`false`,
+});
 
 /** Paid (or since sent) orders count as a purchase. */
 const hasBought = (userId: string, productId: string) => sql`exists (
@@ -32,9 +37,10 @@ export interface ProductReviews {
 
 /** Recent reviews for a product, plus the signed-in customer's own review and whether they may write one. */
 export async function getProductReviews(db: Db, productId: string, userId: string | null): Promise<ProductReviews> {
+	const columns = reviewColumns(userId);
 	const [reviews, counts, ownRows, eligibility] = await db.batch([
 		db
-			.select(reviewColumns)
+			.select(columns)
 			.from(productReviews)
 			.where(eq(productReviews.productId, productId))
 			.orderBy(desc(productReviews.createdAt), desc(productReviews.id))
@@ -45,7 +51,7 @@ export async function getProductReviews(db: Db, productId: string, userId: strin
 			.where(eq(productReviews.productId, productId))
 			.groupBy(productReviews.rating),
 		db
-			.select(reviewColumns)
+			.select(columns)
 			.from(productReviews)
 			.where(and(eq(productReviews.productId, productId), userId ? eq(productReviews.userId, userId) : sql`false`)),
 		db.execute<{ bought: boolean }>(sql`select ${userId ? hasBought(userId, productId) : sql`false`} as bought`),
@@ -63,7 +69,7 @@ export async function getProductReviews(db: Db, productId: string, userId: strin
 
 export class ReviewError extends Error {
 	constructor(
-		readonly reason: 'not-bought' | 'not-found',
+		readonly reason: 'not-bought' | 'not-found' | 'own-review',
 		message: string,
 	) {
 		super(message);
@@ -114,4 +120,38 @@ export async function deleteReview(db: Db, userId: string, productId: string): P
 	await db
 		.delete(productReviews)
 		.where(and(eq(productReviews.userId, userId), eq(productReviews.productId, productId)));
+}
+
+/**
+ * Marks a review of `productId` as helpful (or takes the vote back) for the signed-in customer. Sets the vote rather
+ * than toggling it, so a repeated submission is harmless. The vote is only added if the review isn't the customer's
+ * own, checked in the same statement as the insert.
+ */
+export async function setHelpfulVote(
+	db: Db,
+	vote: { userId: string; productId: string; reviewId: number; helpful: boolean },
+): Promise<void> {
+	if (!vote.helpful) {
+		await db
+			.delete(reviewVotes)
+			.where(and(eq(reviewVotes.reviewId, vote.reviewId), eq(reviewVotes.userId, vote.userId)));
+		return;
+	}
+
+	const inserted = await db.execute<{ reviewId: number }>(sql`
+		insert into ${reviewVotes} (review_id, user_id)
+		select r.id, ${vote.userId}::uuid from ${productReviews} r
+		where r.id = ${vote.reviewId} and r.product_id = ${vote.productId} and r.user_id <> ${vote.userId}::uuid
+		on conflict do nothing
+		returning review_id as "reviewId"
+	`);
+	if (inserted.rows.length > 0) return;
+
+	// Nothing inserted: the vote already existed (fine), or the review is missing or the customer's own.
+	const [review] = await db
+		.select({ userId: productReviews.userId })
+		.from(productReviews)
+		.where(and(eq(productReviews.id, vote.reviewId), eq(productReviews.productId, vote.productId)));
+	if (!review) throw new ReviewError('not-found', 'That review is no longer available.');
+	if (review.userId === vote.userId) throw new ReviewError('own-review', 'You can’t vote on your own review.');
 }
