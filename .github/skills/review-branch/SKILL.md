@@ -13,6 +13,7 @@ A reviewer's eye on the diff before it goes to a PR. **Report, don't fix**: list
 1. **Collect the change.** Run `git fetch -q origin main`, then:
    - `git --no-pager diff --stat origin/main...HEAD` and `git --no-pager diff origin/main...HEAD` for the committed changes
    - `git --no-pager diff HEAD` for uncommitted changes, if any
+   - `git ls-files --others --exclude-standard` for **new files that aren't tracked yet** (new code and tests before the first commit). Read each one in full and review it as an addition.
    - The ticket key from the branch name (`MARB-<n>`). If you can, read its acceptance criteria with the Atlassian MCP server (`getJiraIssue`).
 2. **Read around the diff.** Open a changed file only when the diff alone can't answer a checklist question, for example how a function you're changing is called.
 3. **Check every item** in the checklist below. Each finding must point to a `file:line` in the diff and say what could actually go wrong. Skip style nits that Biome would catch.

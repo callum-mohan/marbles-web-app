@@ -15,21 +15,33 @@ async function main() {
 		throw new Error('Pass the endpoint id of the branch to use, e.g. `npm run neon:use -- ep-fancy-paper-zaghc4ko`.');
 	}
 
+	// Validate both files before writing either, so the CLI (.env) and the runtime (.dev.vars) never disagree.
+	const changes: { file: string; original: string; from: string }[] = [];
 	for (const file of FILES) {
 		if (!existsSync(file)) throw new Error(`${file} is missing. Copy it from ${file}.example first.`);
-		const text = await readFile(file, 'utf8');
-		const current = [...new Set(text.match(ENDPOINT) ?? [])];
+		const original = await readFile(file, 'utf8');
+		const current = [...new Set(original.match(ENDPOINT) ?? [])];
 		if (current.length !== 1) {
 			throw new Error(`${file} should mention exactly one Neon endpoint, but has ${current.length}: fix it by hand.`);
 		}
-		if (current[0] === target) {
-			console.log(`${file}: already on ${target}`);
-			continue;
-		}
-		await writeFile(file, text.replaceAll(current[0], target));
-		console.log(`${file}: ${current[0]} → ${target}`);
+		if (current[0] === target) console.log(`${file}: already on ${target}`);
+		else changes.push({ file, original, from: current[0] });
 	}
-	console.log('Restart the dev server (astro dev stop, then astro dev --background) to pick up the change.');
+
+	const written: typeof changes = [];
+	try {
+		for (const change of changes) {
+			await writeFile(change.file, change.original.replaceAll(change.from, target));
+			written.push(change);
+			console.log(`${change.file}: ${change.from} → ${target}`);
+		}
+	} catch (error) {
+		for (const change of written) await writeFile(change.file, change.original);
+		throw error;
+	}
+	if (changes.length > 0) {
+		console.log('Restart the dev server (astro dev stop, then astro dev --background) to pick up the change.');
+	}
 }
 
 main().catch((error: unknown) => {

@@ -29,7 +29,16 @@ function requireEnv(name: string): string {
 	return value;
 }
 
-/** Signs the customer up with Neon Auth, or finds the existing account. Returns the user id. */
+/** POSTs to a Neon Auth endpoint such as `sign-up/email`. */
+function callAuth(authUrl: string, path: string, body: Record<string, string>): Promise<Response> {
+	return fetch(new URL(path, authUrl.endsWith('/') ? authUrl : `${authUrl}/`), {
+		method: 'POST',
+		headers: { 'Content-Type': 'application/json', Origin: ORIGIN },
+		body: JSON.stringify(body),
+	});
+}
+
+/** Signs the customer up with Neon Auth, or checks the existing account's password. Returns the user id. */
 async function ensureUser(db: Db, authUrl: string, password: string, customer: DemoCustomer): Promise<string> {
 	const findId = async () => {
 		// neon_auth is owned by Neon Auth, so its columns aren't in the Drizzle schema.
@@ -40,21 +49,24 @@ async function ensureUser(db: Db, authUrl: string, password: string, customer: D
 	};
 
 	const existing = await findId();
-	if (existing) return existing;
+	if (existing) {
+		// The e2e tests and the demo sign in with DEMO_PASSWORD, so an account with another password is no use.
+		const signIn = await callAuth(authUrl, 'sign-in/email', { email: customer.email, password });
+		if (!signIn.ok) {
+			throw new Error(
+				`${customer.email} exists but doesn't accept DEMO_PASSWORD (${signIn.status}). Put the original password back ` +
+					'in .env, or delete the user (Neon console → Auth → Users) and re-run.',
+			);
+		}
+		return existing;
+	}
 
-	const response = await fetch(new URL('sign-up/email', authUrl.endsWith('/') ? authUrl : `${authUrl}/`), {
-		method: 'POST',
-		headers: { 'Content-Type': 'application/json', Origin: ORIGIN },
-		body: JSON.stringify({ name: customer.name, email: customer.email, password }),
-	});
+	const response = await callAuth(authUrl, 'sign-up/email', { name: customer.name, email: customer.email, password });
 	if (!response.ok) {
 		throw new Error(`Couldn't create ${customer.email}: ${response.status} ${await response.text()}`);
 	}
 	const id = await findId();
-	if (!id)
-		throw new Error(
-			`${customer.email} was created but isn't in neon_auth.user. Is NEON_AUTH_BASE_URL for this branch?`,
-		);
+	if (!id) throw new Error(`${customer.email} was created but isn't in neon_auth.user for this branch.`);
 	console.log(`Created ${customer.name} <${customer.email}>`);
 	return id;
 }
@@ -135,12 +147,20 @@ async function main() {
 	const pool = new pg.Pool({ connectionString: url, max: 1 });
 	const db = drizzle(pool, { schema });
 	try {
-		const { rows } = await db.execute<{ branch: string | null }>(
-			sql`select current_setting('neon.branch_id', true) as branch`,
+		const { rows } = await db.execute<{ branch: string | null; endpoint: string | null }>(
+			sql`select current_setting('neon.branch_id', true) as branch, current_setting('neon.endpoint_id', true) as endpoint`,
 		);
 		if (rows[0]?.branch === PRODUCTION_BRANCH_ID) {
 			throw new Error(
 				'DATABASE_URL points at the production branch (main). Demo data is for dev and preview branches.',
+			);
+		}
+		// Each Neon branch has its own Auth URL; a mismatch would create the users on a different branch.
+		const authEndpoint = new URL(authUrl).hostname.split('.')[0];
+		if (rows[0]?.endpoint && authEndpoint !== rows[0].endpoint) {
+			throw new Error(
+				`DATABASE_URL (${rows[0].endpoint}) and NEON_AUTH_BASE_URL (${authEndpoint}) are for different Neon branches. ` +
+					'Run `npm run neon:use -- <endpoint id>` to point both at the same one.',
 			);
 		}
 

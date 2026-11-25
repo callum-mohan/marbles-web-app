@@ -38,12 +38,14 @@ The site, project, Neon and production IDs are in the "Workflow" section of `AGE
 
 5. **Close the ticket**: add a comment with the release-notes link, the PR and the deploy run URL, then transition the ticket to **Done**.
 
-6. **Clean up the local database setup.** Ask for confirmation first, because deleting a branch can't be undone:
+6. **Update to `main`**: `git switch main && git pull --ff-only`. Check that `git log` contains the PR's merge commit, so `dev` gets exactly the migrations that production has.
+
+7. **Clean up the local database setup.** Ask for confirmation first, because deleting a branch can't be undone:
    - `npm run neon:use -- <dev endpoint id>` to point `.env` and `.dev.vars` back at `dev`.
-   - `npm run db:migrate`, so `dev` gets the merged migration too. Production already has it from the deploy.
+   - `npm run db:migrate` (from the updated `main`), so `dev` gets the merged migration too. Production already has it from the deploy.
    - Delete the Neon branch `preview/MARB-<n>` (find its id with `list_branches`, search `preview/MARB-<n>`). **Never delete `main` or `dev`.**
    - Restart the dev server if it's running.
 
-7. **Clean up git**: `git switch main && git pull --ff-only`, then `git branch -d <feature branch>`.
+8. **Delete the feature branch**: `git branch -d <feature branch>`.
 
-8. **Report**: the Confluence page URL, the ticket status, the deploy result and what was cleaned up.
+9. **Report**: the Confluence page URL, the ticket status, the deploy result and what was cleaned up.
