@@ -2,9 +2,14 @@ import { and, count, desc, eq, sql } from 'drizzle-orm';
 import { REVIEWS_PER_PAGE, type Review } from '../reviews';
 import type { Db } from './client';
 import { pgError } from './orders';
-import { orderItems, orders, productReviews } from './schema';
+import { orderItems, orders, productReviews, reviewHelpfulVotes } from './schema';
 
-const reviewColumns = {
+const helpfulCount = sql<number>`(
+	select count(*) from ${reviewHelpfulVotes} v where v.review_id = ${productReviews.id}
+)`.mapWith(Number);
+
+/** Review columns, with whether the signed-in customer (if any) marked each one as helpful. */
+const reviewColumns = (userId: string | null) => ({
 	id: productReviews.id,
 	authorName: productReviews.authorName,
 	rating: productReviews.rating,
@@ -12,7 +17,13 @@ const reviewColumns = {
 	body: productReviews.body,
 	createdAt: productReviews.createdAt,
 	updatedAt: productReviews.updatedAt,
-};
+	helpfulCount,
+	votedHelpful: userId
+		? sql<boolean>`exists (
+			select 1 from ${reviewHelpfulVotes} v where v.review_id = ${productReviews.id} and v.user_id = ${userId}
+		)`
+		: sql<boolean>`false`,
+});
 
 /** Paid (or since sent) orders count as a purchase. */
 const hasBought = (userId: string, productId: string) => sql`exists (
@@ -30,14 +41,15 @@ export interface ProductReviews {
 	canReview: boolean;
 }
 
-/** Recent reviews for a product, plus the signed-in customer's own review and whether they may write one. */
+/** The most helpful reviews for a product, plus the signed-in customer's own review and whether they may write one. */
 export async function getProductReviews(db: Db, productId: string, userId: string | null): Promise<ProductReviews> {
+	const columns = reviewColumns(userId);
 	const [reviews, counts, ownRows, eligibility] = await db.batch([
 		db
-			.select(reviewColumns)
+			.select(columns)
 			.from(productReviews)
 			.where(eq(productReviews.productId, productId))
-			.orderBy(desc(productReviews.createdAt), desc(productReviews.id))
+			.orderBy(desc(helpfulCount), desc(productReviews.createdAt), desc(productReviews.id))
 			.limit(REVIEWS_PER_PAGE),
 		db
 			.select({ rating: productReviews.rating, count: count() })
@@ -45,7 +57,7 @@ export async function getProductReviews(db: Db, productId: string, userId: strin
 			.where(eq(productReviews.productId, productId))
 			.groupBy(productReviews.rating),
 		db
-			.select(reviewColumns)
+			.select(columns)
 			.from(productReviews)
 			.where(and(eq(productReviews.productId, productId), userId ? eq(productReviews.userId, userId) : sql`false`)),
 		db.execute<{ bought: boolean }>(sql`select ${userId ? hasBought(userId, productId) : sql`false`} as bought`),
@@ -63,7 +75,7 @@ export async function getProductReviews(db: Db, productId: string, userId: strin
 
 export class ReviewError extends Error {
 	constructor(
-		readonly reason: 'not-bought' | 'not-found',
+		readonly reason: 'not-bought' | 'not-found' | 'own-review',
 		message: string,
 	) {
 		super(message);
@@ -114,4 +126,33 @@ export async function deleteReview(db: Db, userId: string, productId: string): P
 	await db
 		.delete(productReviews)
 		.where(and(eq(productReviews.userId, userId), eq(productReviews.productId, productId)));
+}
+
+/**
+ * Marks a review on the product as helpful, or removes the mark. Setting the same value again changes nothing.
+ * The "not your own review" check runs in the same statement as the insert.
+ */
+export async function setHelpful(
+	db: Db,
+	vote: { userId: string; productId: string; reviewId: number; helpful: boolean },
+): Promise<void> {
+	if (!vote.helpful) {
+		await db
+			.delete(reviewHelpfulVotes)
+			.where(and(eq(reviewHelpfulVotes.reviewId, vote.reviewId), eq(reviewHelpfulVotes.userId, vote.userId)));
+		return;
+	}
+	// A data-modifying CTE always runs, so the insert happens even though the final select doesn't read it.
+	const { rows } = await db.execute<{ own: boolean }>(sql`
+		with review as (
+			select id, user_id from ${productReviews} where id = ${vote.reviewId} and product_id = ${vote.productId}
+		), vote as (
+			insert into ${reviewHelpfulVotes} (review_id, user_id)
+			select id, ${vote.userId}::uuid from review where user_id <> ${vote.userId}::uuid
+			on conflict do nothing
+		)
+		select user_id = ${vote.userId}::uuid as own from review
+	`);
+	if (rows.length === 0) throw new ReviewError('not-found', 'That review is no longer available.');
+	if (rows[0].own) throw new ReviewError('own-review', 'You can’t mark your own review as helpful.');
 }

@@ -1,13 +1,14 @@
 /**
  * Demo customers for lectures, rehearsals and e2e tests. Creates three Neon Auth accounts that share the password in
  * DEMO_PASSWORD, gives each a fulfilled order and adds their reviews, so product pages have reviews to show and the
- * demo customer can write one. Safe to re-run. Refuses to run against the production (main) branch.
+ * demo customer can write one. Re-running also clears "Helpful" votes by or on the demo customers. Safe to re-run.
+ * Refuses to run against the production (main) branch.
  *
  * Needs DATABASE_URL and DEMO_PASSWORD (.env) and NEON_AUTH_BASE_URL (.dev.vars) for the same Neon branch.
  * Usage: `npm run db:seed:demo`.
  */
 import { config } from 'dotenv';
-import { and, eq, inArray, sql } from 'drizzle-orm';
+import { and, eq, inArray, or, sql } from 'drizzle-orm';
 import { drizzle, type NodePgDatabase } from 'drizzle-orm/node-postgres';
 import pg from 'pg';
 import * as schema from '../../src/lib/db/schema';
@@ -120,6 +121,21 @@ async function ensureOrder(db: Db, userId: string, customer: DemoCustomer): Prom
 }
 
 async function ensureReviews(db: Db, userId: string, customer: DemoCustomer): Promise<void> {
+	// Votes from rehearsals and e2e runs would reorder the reviews, so re-running resets them.
+	await db
+		.delete(schema.reviewHelpfulVotes)
+		.where(
+			or(
+				eq(schema.reviewHelpfulVotes.userId, userId),
+				inArray(
+					schema.reviewHelpfulVotes.reviewId,
+					db
+						.select({ id: schema.productReviews.id })
+						.from(schema.productReviews)
+						.where(eq(schema.productReviews.userId, userId)),
+				),
+			),
+		);
 	for (const review of customer.reviews) {
 		const values = { ...review, userId, authorName: reviewAuthorName(customer.name) };
 		await db

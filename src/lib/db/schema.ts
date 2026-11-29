@@ -361,3 +361,18 @@ export const productReviews = pgTable(
 		check('product_reviews_rating_range', sql`${t.rating} between 1 and 5`),
 	],
 );
+
+/** "Helpful" votes on reviews: at most one per customer per review, never on their own review. */
+export const reviewHelpfulVotes = pgTable(
+	'review_helpful_votes',
+	{
+		reviewId: integer('review_id')
+			.notNull()
+			.references(() => productReviews.id, { onDelete: 'cascade' }),
+		userId: uuid('user_id')
+			.notNull()
+			.references(() => authUsers.id, { onDelete: 'cascade' }),
+		createdAt: createdAt(),
+	},
+	(t) => [primaryKey({ columns: [t.reviewId, t.userId] }), index('review_helpful_votes_user_id_idx').on(t.userId)],
+);

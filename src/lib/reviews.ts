@@ -1,4 +1,4 @@
-/** Most reviews shown on a product page, newest first. */
+/** Most reviews shown on a product page, most helpful first. */
 export const REVIEWS_PER_PAGE = 50;
 export const MAX_REVIEW_TITLE = 100;
 export const MAX_REVIEW_BODY = 2000;
@@ -12,6 +12,10 @@ export interface Review {
 	body: string | null;
 	createdAt: Date;
 	updatedAt: Date;
+	/** Number of customers who marked the review as helpful. */
+	helpfulCount: number;
+	/** True when the signed-in customer has marked it as helpful. */
+	votedHelpful: boolean;
 }
 
 export interface RatingSummary {
@@ -31,4 +35,10 @@ export function reviewAuthorName(fullName: string): string {
 
 export function formatRating(average: number): string {
 	return average.toFixed(1);
+}
+
+/** E.g. "3 people found this helpful", or null when nobody has voted. */
+export function helpfulLabel(count: number): string | null {
+	if (count <= 0) return null;
+	return `${count} ${count === 1 ? 'person' : 'people'} found this helpful`;
 }

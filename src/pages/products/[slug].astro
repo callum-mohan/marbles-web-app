@@ -20,23 +20,31 @@ if (!product) return new Response(null, { status: 404 });
 
 const { user } = Astro.locals;
 
-// The review form and the delete button post back to this page.
+// The review form, the delete button and the "Helpful" buttons post back to this page.
 let reviewForm: ReviewFormState | null = null;
+let voteError: string | null = null;
 if (Astro.request.method === 'POST') {
 	const submitted = await Astro.request.formData();
-	const isDelete = submitted.get('intent') === 'delete-review';
+	const intent = submitted.get('intent');
 	submitted.set('productId', product.id);
-	const { error } = await Astro.callAction(isDelete ? actions.reviews.delete : actions.reviews.save, submitted);
-	if (!error) return Astro.redirect(`${productUrl(product)}?review=${isDelete ? 'deleted' : 'saved'}#reviews`, 303);
-	reviewForm = {
-		values: {
-			rating: String(submitted.get('rating') ?? ''),
-			title: String(submitted.get('title') ?? ''),
-			body: String(submitted.get('body') ?? ''),
-		},
-		errors: isInputError(error) ? error.fields : {},
-		message: isInputError(error) ? null : error.message,
-	};
+	if (intent === 'helpful-review') {
+		const { data, error } = await Astro.callAction(actions.reviews.helpful, submitted);
+		if (!error) return Astro.redirect(`${productUrl(product)}#review-${data.reviewId}`, 303);
+		voteError = isInputError(error) ? 'That vote couldn’t be saved. Please try again.' : error.message;
+	} else {
+		const isDelete = intent === 'delete-review';
+		const { error } = await Astro.callAction(isDelete ? actions.reviews.delete : actions.reviews.save, submitted);
+		if (!error) return Astro.redirect(`${productUrl(product)}?review=${isDelete ? 'deleted' : 'saved'}#reviews`, 303);
+		reviewForm = {
+			values: {
+				rating: String(submitted.get('rating') ?? ''),
+				title: String(submitted.get('title') ?? ''),
+				body: String(submitted.get('body') ?? ''),
+			},
+			errors: isInputError(error) ? error.fields : {},
+			message: isInputError(error) ? null : error.message,
+		};
+	}
 }
 
 const db = getDb();
@@ -67,7 +75,14 @@ const category = categories.find((c) => c.slug === product.category);
 		<p class="text-lg leading-relaxed">{product.description}</p>
 	</ProductPurchase>
 
-	<ProductReviews product={product} data={reviews} signedIn={user !== null} notice={reviewNotice} form={reviewForm} />
+	<ProductReviews
+		product={product}
+		data={reviews}
+		signedIn={user !== null}
+		notice={reviewNotice}
+		form={reviewForm}
+		voteError={voteError}
+	/>
 
 	{
 		related.length > 0 && (
