@@ -1,4 +1,4 @@
-/** Most reviews shown on a product page, newest first. */
+/** Most reviews shown on a product page, after sorting. */
 export const REVIEWS_PER_PAGE = 50;
 export const MAX_REVIEW_TITLE = 100;
 export const MAX_REVIEW_BODY = 2000;
@@ -12,6 +12,29 @@ export interface Review {
 	body: string | null;
 	createdAt: Date;
 	updatedAt: Date;
+	/** Customers who marked the review as helpful. */
+	helpfulCount: number;
+	/** True when the signed-in customer marked it as helpful. */
+	votedByMe: boolean;
+}
+
+/** Order of the reviews on a product page: newest first (the default) or most helpful first. */
+export type ReviewSort = 'newest' | 'helpful';
+
+/** Reads the `reviewSort` query parameter; anything other than `helpful` means newest first. */
+export function parseReviewSort(value: string | null | undefined): ReviewSort {
+	return value === 'helpful' ? 'helpful' : 'newest';
+}
+
+/** E.g. "1 person found this helpful". Empty when nobody has voted. */
+export function helpfulCountLabel(count: number): string {
+	if (count <= 0) return '';
+	return `${count} ${count === 1 ? 'person' : 'people'} found this helpful`;
+}
+
+/** Shown under the list when not every review fits on the page. */
+export function reviewsFootnote(sort: ReviewSort, shown: number, total: number): string {
+	return `Showing the ${shown} ${sort === 'helpful' ? 'most helpful' : 'most recent'} of ${total} reviews.`;
 }
 
 export interface RatingSummary {

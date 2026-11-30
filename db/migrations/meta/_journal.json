@@ -29,6 +29,13 @@
       "when": 1794995995050,
       "tag": "0003_addresses_wishlist_reviews",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1796035009926,
+      "tag": "0004_review_votes",
+      "breakpoints": true
     }
   ]
 }

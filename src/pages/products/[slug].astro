@@ -11,6 +11,7 @@ import { getDb } from '../../lib/db/client';
 import { getProductReviews } from '../../lib/db/reviews';
 import { getWishlist } from '../../lib/db/wishlist';
 import { productUrl } from '../../lib/product';
+import { parseReviewSort } from '../../lib/reviews';
 
 export const prerender = false;
 
@@ -19,29 +20,39 @@ const product = products.find((p) => p.id === Astro.params.slug);
 if (!product) return new Response(null, { status: 404 });
 
 const { user } = Astro.locals;
+const reviewSort = parseReviewSort(Astro.url.searchParams.get('reviewSort'));
+const sortQuery = reviewSort === 'helpful' ? '?reviewSort=helpful' : '';
 
-// The review form and the delete button post back to this page.
+// The review form, the delete button and the helpful buttons post back to this page.
 let reviewForm: ReviewFormState | null = null;
+let voteError: string | null = null;
 if (Astro.request.method === 'POST') {
 	const submitted = await Astro.request.formData();
-	const isDelete = submitted.get('intent') === 'delete-review';
+	const intent = submitted.get('intent');
 	submitted.set('productId', product.id);
-	const { error } = await Astro.callAction(isDelete ? actions.reviews.delete : actions.reviews.save, submitted);
-	if (!error) return Astro.redirect(`${productUrl(product)}?review=${isDelete ? 'deleted' : 'saved'}#reviews`, 303);
-	reviewForm = {
-		values: {
-			rating: String(submitted.get('rating') ?? ''),
-			title: String(submitted.get('title') ?? ''),
-			body: String(submitted.get('body') ?? ''),
-		},
-		errors: isInputError(error) ? error.fields : {},
-		message: isInputError(error) ? null : error.message,
-	};
+	if (intent === 'vote-review') {
+		const { error } = await Astro.callAction(actions.reviews.vote, submitted);
+		if (!error) return Astro.redirect(`${productUrl(product)}${sortQuery}#reviews`, 303);
+		voteError = isInputError(error) ? 'That vote couldn’t be saved. Please try again.' : error.message;
+	} else {
+		const isDelete = intent === 'delete-review';
+		const { error } = await Astro.callAction(isDelete ? actions.reviews.delete : actions.reviews.save, submitted);
+		if (!error) return Astro.redirect(`${productUrl(product)}?review=${isDelete ? 'deleted' : 'saved'}#reviews`, 303);
+		reviewForm = {
+			values: {
+				rating: String(submitted.get('rating') ?? ''),
+				title: String(submitted.get('title') ?? ''),
+				body: String(submitted.get('body') ?? ''),
+			},
+			errors: isInputError(error) ? error.fields : {},
+			message: isInputError(error) ? null : error.message,
+		};
+	}
 }
 
 const db = getDb();
 const [reviews, wishlist] = await Promise.all([
-	getProductReviews(db, product.id, user?.id ?? null),
+	getProductReviews(db, product.id, user?.id ?? null, reviewSort),
 	user ? getWishlist(db, user.id) : ([] as string[]),
 ]);
 const REVIEW_NOTICES: Record<string, string> = {
@@ -67,7 +78,15 @@ const category = categories.find((c) => c.slug === product.category);
 		<p class="text-lg leading-relaxed">{product.description}</p>
 	</ProductPurchase>
 
-	<ProductReviews product={product} data={reviews} signedIn={user !== null} notice={reviewNotice} form={reviewForm} />
+	<ProductReviews
+		product={product}
+		data={reviews}
+		signedIn={user !== null}
+		sort={reviewSort}
+		notice={reviewNotice}
+		form={reviewForm}
+		voteError={voteError}
+	/>
 
 	{
 		related.length > 0 && (
