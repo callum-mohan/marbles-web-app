@@ -22,7 +22,7 @@ import {
 } from '../lib/db/cart';
 import { getDb } from '../lib/db/client';
 import { attachCheckoutSession, CheckoutError, cancelOrder, type DeliveryAddress, placeOrder } from '../lib/db/orders';
-import { deleteReview, ReviewError, saveReview } from '../lib/db/reviews';
+import { deleteReview, ReviewError, saveReview, setReviewVote } from '../lib/db/reviews';
 import { addToWishlist, getWishlist, removeFromWishlist, WishlistError } from '../lib/db/wishlist';
 import { type CartItem, MAX_QUANTITY } from '../lib/product';
 import { MAX_REVIEW_BODY, MAX_REVIEW_TITLE, reviewAuthorName } from '../lib/reviews';
@@ -335,6 +335,26 @@ export const server = {
 			handler: async (input, context) => {
 				const user = requireUser(context, 'Please sign in to manage your reviews.');
 				await deleteReview(getDb(), user.id, input.productId);
+			},
+		}),
+
+		/** Marks another customer's review as helpful, or takes the vote back. */
+		vote: defineAction({
+			accept: 'form',
+			input: z.object({ productId, reviewId: z.number().int().positive(), helpful: z.boolean() }),
+			handler: async (input, context) => {
+				const user = requireUser(context, 'Please sign in to vote on reviews.');
+				try {
+					await setReviewVote(getDb(), { ...input, userId: user.id });
+				} catch (error) {
+					if (error instanceof ReviewError) {
+						throw new ActionError({
+							code: error.reason === 'own-review' ? 'FORBIDDEN' : 'NOT_FOUND',
+							message: error.message,
+						});
+					}
+					throw error;
+				}
 			},
 		}),
 	},

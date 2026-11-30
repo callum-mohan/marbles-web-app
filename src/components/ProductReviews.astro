@@ -2,7 +2,15 @@
 import { loginUrl } from '../lib/auth/redirect';
 import type { ProductReviews as ReviewData } from '../lib/db/reviews';
 import { type Product, productUrl } from '../lib/product';
-import { formatRating, MAX_REVIEW_BODY, MAX_REVIEW_TITLE, type Review } from '../lib/reviews';
+import {
+	formatRating,
+	helpfulCountLabel,
+	MAX_REVIEW_BODY,
+	MAX_REVIEW_TITLE,
+	type Review,
+	type ReviewSort,
+	reviewsFootnote,
+} from '../lib/reviews';
 import StarRating from './StarRating';
 
 export interface ReviewFormState {
@@ -15,13 +23,17 @@ interface Props {
 	product: Product;
 	data: ReviewData;
 	signedIn: boolean;
+	/** Order of the review list, from the `reviewSort` query parameter. */
+	sort: ReviewSort;
 	/** Confirmation after a review was saved or deleted. */
 	notice: string | null;
 	/** The submitted review form, when it was rejected. */
 	form: ReviewFormState | null;
+	/** Why a helpful vote was rejected. */
+	voteError: string | null;
 }
 
-const { product, data, signedIn, notice, form } = Astro.props;
+const { product, data, signedIn, sort, notice, form, voteError } = Astro.props;
 const { reviews, distribution, own, canReview } = data;
 const total = distribution.reduce((sum, n) => sum + n, 0);
 const average = total ? distribution.reduce((sum, n, i) => sum + n * (i + 1), 0) / total : 0;
@@ -38,6 +50,14 @@ const values = form?.values ?? {
 const errors = form?.errors ?? {};
 const fieldError = (name: string) => errors[name]?.[0];
 const showForm = canReview || own !== null;
+
+const reviewsUrl = `${productUrl(product)}#reviews`;
+// Votes post back to the current sort, so the redirect after voting keeps it.
+const voteAction = `${productUrl(product)}${sort === 'helpful' ? '?reviewSort=helpful' : ''}#reviews`;
+const SORTS: { value: ReviewSort; label: string; href: string }[] = [
+	{ value: 'newest', label: 'Newest', href: reviewsUrl },
+	{ value: 'helpful', label: 'Most helpful', href: `${productUrl(product)}?reviewSort=helpful#reviews` },
+];
 
 const starPath = 'M10 1.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L10 14.9l-5.2 2.7 1-5.8L1.5 7.7l5.9-.9L10 1.5z';
 ---
@@ -219,8 +239,48 @@ const starPath = 'M10 1.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L10 14.9l-5.2 2.7 1-5.8L1.5
 				)
 			}
 			{
+				voteError && (
+					<p role="alert" class="notice notice-error mb-6">
+						{voteError}
+					</p>
+				)
+			}
+			{
 				reviews.length > 0 ? (
 					<>
+						{(reviews.length > 1 || !signedIn) && (
+						<div class="mb-6 flex flex-wrap items-center justify-between gap-x-6 gap-y-2 border-b border-rule">
+							{reviews.length > 1 && (
+								<div class="flex items-center gap-4">
+									<p id="review-sort-label" class="text-sm text-muted">
+										Sort by
+									</p>
+									<ul aria-labelledby="review-sort-label" class="flex gap-4">
+										{SORTS.map((option) => (
+											<li>
+												<a
+													href={option.href}
+													aria-current={option.value === sort ? 'true' : undefined}
+													class="-mb-px inline-flex min-h-11 items-center border-b-2 border-transparent text-sm font-semibold text-ink-soft hover:text-ink aria-[current]:border-cobalt aria-[current]:text-ink"
+												>
+													{option.label}
+												</a>
+											</li>
+										))}
+									</ul>
+								</div>
+							)}
+							{!signedIn && (
+								<p class="py-3 text-sm">
+									Found a review useful?{' '}
+									<a href={loginUrl(reviewsUrl)} class="link">
+										Sign in to vote
+									</a>
+									.
+								</p>
+							)}
+						</div>
+						)}
 						<ul class="divide-y divide-rule">
 							{reviews.map((review) => (
 								<li class="py-6 first:pt-0">
@@ -237,14 +297,28 @@ const starPath = 'M10 1.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L10 14.9l-5.2 2.7 1-5.8L1.5
 											<span class="font-semibold text-cullet">Verified purchase</span>
 										</p>
 										{review.body && <p class="mt-3 leading-relaxed whitespace-pre-line">{review.body}</p>}
+										<div class="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2">
+											{signedIn && own?.id !== review.id && (
+												<form method="post" action={voteAction}>
+													<input type="hidden" name="intent" value="vote-review" />
+													<input type="hidden" name="reviewId" value={review.id} />
+													<input type="hidden" name="helpful" value={review.votedByMe ? 'false' : 'true'} />
+													<button type="submit" class="chip" aria-pressed={review.votedByMe ? 'true' : 'false'}>
+														<span aria-hidden="true">Helpful</span>
+														<span class="sr-only">Mark {review.authorName}’s review as helpful</span>
+													</button>
+												</form>
+											)}
+											{review.helpfulCount > 0 && (
+												<p class="text-sm text-muted">{helpfulCountLabel(review.helpfulCount)}</p>
+											)}
+										</div>
 									</article>
 								</li>
 							))}
 						</ul>
 						{total > reviews.length && (
-							<p class="mt-4 text-sm text-muted">
-								Showing the {reviews.length} most recent of {total} reviews.
-							</p>
+							<p class="mt-4 text-sm text-muted">{reviewsFootnote(sort, reviews.length, total)}</p>
 						)}
 					</>
 				) : (
