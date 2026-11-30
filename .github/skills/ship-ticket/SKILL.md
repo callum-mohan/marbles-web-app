@@ -25,7 +25,7 @@ The site, project and repo IDs are in the "Workflow" section of `AGENTS.md`. Wor
 
    Keep the pass counts (for example "Vitest 24 passed, Playwright 5 passed") for the PR description.
 
-3. **Review.** Run the `review-branch` skill. Fix every **High** and **Medium** finding, then re-run the checks above. Mention any Low findings you left in the PR.
+3. **Review.** Run the `review-branch` skill. Fix every **High** and **Medium** finding, then re-run the checks above. The exception is a finding the user has already rejected in this conversation: don't fix it, and list it with the user's reason in the PR's review notes. Mention any Low findings you left in the PR.
 
 4. **Collect migration evidence**, only if `db/migrations/` changed. Use the Neon MCP server's `compare_database_schema` to compare the `preview/MARB-<n>` branch with `dev`, and keep the SQL diff for the PR.
 
@@ -52,6 +52,7 @@ The site, project and repo IDs are in the "Workflow" section of `AGENTS.md`. Wor
    - the migration notes and SQL diff (or "None")
    - the check results
    - screenshots, if there's a UI change: use Playwright `page.screenshot` and attach the file, or describe what to look at
+   - review notes for the human reviewer: the riskiest lines to read first (`file:line`, and why), the plan's assumptions, the review's "Couldn't verify" items, rejected findings with the user's reason, and Low findings left
 
    Write the body to a temporary file outside the repo, then run:
 

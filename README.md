@@ -57,7 +57,7 @@ Git runs the hooks with the Node.js on your `PATH`, so run `nvm use` first (Astr
 
 ### Development workflow
 
-Features go Jira ticket → branch → PR, with Copilot skills in `.github/skills/` doing the routine steps, and you approving the ticket draft, the plan and the merge:
+Features go Jira ticket → branch → PR, with Copilot skills in `.github/skills/` doing the routine steps, and you making the decisions: the ticket draft, the plan and its assumptions, which review findings to accept, and the merge:
 
 | Skill           | What it does                                                                                                                                                         |
 | --------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |

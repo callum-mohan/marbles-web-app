@@ -16,7 +16,7 @@ A reviewer's eye on the diff before it goes to a PR. **Report, don't fix**: list
    - `git ls-files --others --exclude-standard` for **new files that aren't tracked yet** (new code and tests before the first commit). Read each one in full and review it as an addition.
    - The ticket key from the branch name (`MARB-<n>`). If you can, read its acceptance criteria with the Atlassian MCP server (`getJiraIssue`).
 2. **Read around the diff.** Open a changed file only when the diff alone can't answer a checklist question, for example how a function you're changing is called.
-3. **Check every item** in the checklist below. Each finding must point to a `file:line` in the diff and say what could actually go wrong. Skip style nits that Biome would catch.
+3. **Check every item** in the checklist below. Each finding must point to a `file:line` in the diff, say what could actually go wrong, and say how you checked it (for example "read the caller in `src/actions/index.ts`" or "from the diff only"). Skip style nits that Biome would catch. List anything a static review can't settle, such as behaviour that needs the database or a browser, under "Couldn't verify" rather than guessing.
 4. **Write the report** to `code_reviews/<branch-name>.md` (git-ignored) using the format below, and print a short summary in the chat.
 
 ## Checklist
@@ -67,14 +67,18 @@ A reviewer's eye on the diff before it goes to a PR. **Report, don't fix**: list
 
 ## Findings
 
-| #   | Severity | Where                | Problem | Suggested fix |
-| --- | -------- | -------------------- | ------- | ------------- |
-| 1   | High     | `src/lib/db/x.ts:42` | …       | …             |
+| #   | Severity | Where                | Problem | How checked | Suggested fix |
+| --- | -------- | -------------------- | ------- | ----------- | ------------- |
+| 1   | High     | `src/lib/db/x.ts:42` | …       | …           | …             |
 
 ## Acceptance criteria
 
 | AC  | Met? | Evidence |
 | --- | ---- | -------- |
+
+## Couldn't verify
+
+- <what a person should check by hand or by running something, and why the review couldn't check it. Write "Nothing" if that's true.>
 
 ## Good things
 

@@ -29,12 +29,13 @@ The site, project and Neon IDs are in the "Workflow" section of `AGENTS.md`.
 6. **Plan, then wait for approval.** Explore the code the ticket touches, then post a plan with these sections:
    - **Changes**: one bullet per file, saying what changes and why.
    - **Data**: schema changes, the migration, and why it's safe for the Worker that's already deployed.
+   - **Assumptions**: each decision you made that the ticket and the code don't settle (for example "a vote can be taken back" or "guests see the count"), so the user can confirm or correct it. Write "None" if there aren't any.
    - **Acceptance criteria → tests**: a table mapping each AC to the code that meets it and the test that proves it.
    - **Risks / questions**.
 
-   Ask for approval with the ask_user tool (_Go ahead_ / _Change the plan_). Don't edit code before approval.
+   Ask for approval with the ask_user tool (_Go ahead_ / _Change the plan_). If the user changes the plan, update it and show it again. Don't edit code before approval.
 
-7. **Comment on the ticket** (`addOrEditJiraIssueComment`) with the branch name, the Neon preview branch name and the plan's bullet list.
+7. **Comment on the ticket** (`addOrEditJiraIssueComment`) with the branch name, the Neon preview branch name, and the plan's bullet list and assumptions as approved.
 
 8. **Implement** following `AGENTS.md`:
    - For schema changes, edit `src/lib/db/schema.ts`, run `npm run db:generate -- --name <slug>`, then `npm run db:migrate`. Check first that `.env` is on the preview endpoint.

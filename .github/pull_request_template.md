@@ -39,4 +39,4 @@ None
 
 ## Review notes
 
-<!-- Anything reviewers should look at closely, Low findings left from the local review, and follow-ups. -->
+<!-- For the human reviewer: the riskiest lines to read first (file:line, and why), assumptions made, anything not verified, review findings rejected (with the reason) or left at Low, and follow-ups. -->

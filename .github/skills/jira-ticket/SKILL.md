@@ -15,8 +15,8 @@ Turns an idea such as "customers want to mark reviews as helpful" into a ticket 
    - the existing patterns to follow (for example "plain HTML form posting to an Astro Action, like `reviews.save`")
    - whether the schema changes (a new migration), and whether pages, actions or `PROTECTED_PATHS` change
    - any rules from `AGENTS.md` that apply (auth, orders, stock, migrations)
-3. **Draft the ticket** using the template below. Keep it short: a reviewer should be able to read it in a minute.
-4. **Show the draft and get approval.** Print the full draft in the chat, then use the ask_user tool to ask "Create this ticket in MARB?", offering _Create it_, _Change something_ (free text) and _Cancel_. Apply any changes and show the draft again. **Never create the ticket without explicit approval.**
+3. **Draft the ticket** using the template below. Keep it short: a reviewer should be able to read it in a minute. When neither the idea nor the code settles a decision (for example, whether a vote can be taken back), don't guess: put it under "Open questions".
+4. **Show the draft and get approval.** Print the full draft in the chat, then use the ask_user tool to ask "Create this ticket in MARB?", offering _Create it_, _Change something_ (free text) and _Cancel_. If there are open questions, repeat them in the question so the user can answer them in _Change something_. Turn each answer into an acceptance criterion or an "Out of scope" item, then show the draft again. **Never create the ticket without explicit approval.**
 5. **Create it** with the Atlassian MCP server (`createJiraIssue`) on the site in `AGENTS.md`, in project `MARB`:
    - Issue type `Story` for features, `Bug` for defects. If the project doesn't have that type, use `Task`.
    - Summary: the title from the template.
@@ -54,6 +54,10 @@ As a <type of user>, I want <capability>, so that <benefit>.
 
 - <things a developer might reasonably assume are included>
 
+## Open questions
+
+- <decisions for a person to make, which the idea and the code don't settle. Write "None" if there aren't any.>
+
 ## Test plan
 
 - Unit (Vitest): <pure logic to test>
@@ -72,4 +76,5 @@ As a <type of user>, I want <capability>, so that <benefit>.
 
 - Each acceptance criterion should be testable. Prefer "the count shows 3" over "the count updates correctly".
 - Put solution ideas in "Technical notes", not in the user story.
+- Be specific or leave it out. No filler criteria such as "works correctly" or "is user-friendly", and no files, tables or patterns you haven't seen in the code.
 - If the idea is too big for one PR (more than about a day), propose splitting it and draft only the first ticket.
